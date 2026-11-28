@@ -5,6 +5,9 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- Fix: Life log listed some characters twice in the character list (once from the old LifeLog addon, once from Mentor), because WoW Forever now gives addons an empty realm name. The copies are merged and "All chars" is no longer counted double.
+- Fix: Life log's "Favorite spells" counted hidden spells the game casts on you, such as "Gadgetzan" (which comes with Gadgetzan reputation) and LOGINEFFECT (#9). Only spells you cast yourself count now, and the old entries are removed.
+- Life log: profession casts (Skinning, Mining, Herb Gathering, Disenchant, opening a profession, Fishing and crafting) no longer count as Favorite spells. They still count in the gathering stats and Most crafted.
 - Worth selling in the profession panel: each craft is a row you can click to show the recipe in the profession window (like Level up); hover for the sell price and material cost.
 - **Worth selling in the Mentor window:** the Journey tab shows, for each profession, the crafts that sell for more than their materials (hover for the full list with sell price and material cost). Open each profession window once so Mentor knows your recipes.
 - **Worth selling:** Mentor remembers the prices you see when you search the auction house (per realm), and the profession panel lists the crafts you know that sell for more than their materials cost, with the profit after the auction house cut. Thread, vials, flux, spices and dyes count at the vendor price. Settings > Professions > Worth selling.

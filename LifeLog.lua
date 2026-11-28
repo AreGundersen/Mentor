@@ -1007,11 +1007,89 @@ for gatheringSpellId, statKey in pairs(GATHERING_SPELL_IDS) do
     end
 end
 
-local function HandleSpellCastSucceeded(unitId, _, spellId)
+-- Casts you asked for yourself (button, keybind, macro, item, profession,
+-- clicking a herb or chest). WoW sends UNIT_SPELLCAST_SENT for those, but not
+-- for hidden spells the server casts on you - for example a spell called
+-- "Gadgetzan" that comes with Gadgetzan reputation, or "LOGINEFFECT" - which
+-- showed up in "Favorite spells" (GitHub issue #9).
+-- (Kept as fields on lifeLog: the file is at Lua's limit of 200 locals.)
+lifeLog.castGuidsSentByPlayer = {}
+lifeLog.sentCastCount = 0
+lifeLog.hasSeenSpellcastSent = false
+-- Auto Shot and Shoot (wand) repeat on their own after the first cast, so only
+-- the first shot has a UNIT_SPELLCAST_SENT.
+lifeLog.AUTO_REPEAT_SPELL_IDS = { [75] = true, [5019] = true }
+
+function lifeLog.HandleSpellCastSent(unitId, _, castGuid)
+    if unitId ~= "player" or castGuid == nil or IsSecret(castGuid) then
+        return
+    end
+    -- Casts that fail or are interrupted never succeed: start over now and
+    -- then so the list cannot grow forever.
+    if lifeLog.sentCastCount > 200 then
+        wipe(lifeLog.castGuidsSentByPlayer)
+        lifeLog.sentCastCount = 0
+    end
+    lifeLog.castGuidsSentByPlayer[castGuid] = true
+    lifeLog.sentCastCount = lifeLog.sentCastCount + 1
+    lifeLog.hasSeenSpellcastSent = true
+end
+
+-- True when this successful cast was one you cast yourself. When the client
+-- hides the cast id, or has not sent UNIT_SPELLCAST_SENT at all this session,
+-- every cast counts (the old behaviour) rather than none.
+function lifeLog.IsOwnCast(castGuid, spellId)
+    if castGuid == nil or IsSecret(castGuid) or not lifeLog.hasSeenSpellcastSent then
+        return true
+    end
+    if lifeLog.castGuidsSentByPlayer[castGuid] then
+        lifeLog.castGuidsSentByPlayer[castGuid] = nil
+        lifeLog.sentCastCount = math.max(0, lifeLog.sentCastCount - 1)
+        return true
+    end
+    if lifeLog.AUTO_REPEAT_SPELL_IDS[spellId] then
+        return true
+    end
+    if C_Spell and C_Spell.IsAutoRepeatSpell then
+        local isCallOk, isAutoRepeat = pcall(C_Spell.IsAutoRepeatSpell, spellId)
+        if isCallOk and isAutoRepeat == true then
+            return true
+        end
+    end
+    return false
+end
+
+-- Profession casts are not "spells" for the Favorite spells list: gathering
+-- (Skinning, Herb Gathering, Mining, Disenchant), opening a profession or
+-- Fishing (named like the skill), and crafting (cast while a profession window
+-- is open, or named like an item you have crafted). They have their own
+-- stats: gathering counts and "Most crafted".
+lifeLog.isProfessionWindowOpen = false
+-- Casting one of these opens the profession window (or casts Fishing /
+-- Smelting). The skill list is also checked, but it can be empty on Forever.
+lifeLog.PROFESSION_SPELL_NAMES = {
+    ["Alchemy"] = true, ["Blacksmithing"] = true, ["Enchanting"] = true,
+    ["Engineering"] = true, ["Herbalism"] = true, ["Leatherworking"] = true,
+    ["Mining"] = true, ["Skinning"] = true, ["Tailoring"] = true,
+    ["Cooking"] = true, ["First Aid"] = true, ["Fishing"] = true,
+    ["Smelting"] = true,
+}
+
+function lifeLog.IsProfessionSpell(spellId, spellName)
+    if GATHERING_SPELL_IDS[spellId] or gatheringStatBySpellName[spellName] then
+        return true
+    end
+    if lifeLog.PROFESSION_SPELL_NAMES[spellName] or characterDB.skillRanks[spellName]
+        or characterDB.craftedByItem[spellName] then
+        return true
+    end
+    return lifeLog.isProfessionWindowOpen
+end
+
+local function HandleSpellCastSucceeded(unitId, castGuid, spellId)
     if unitId ~= "player" or spellId == nil or IsSecret(spellId) then
         return
     end
-    AddStat("spellsCast")
     if spellId == HEARTHSTONE_SPELL_ID then
         AddStat("hearthstoneUses")
     end
@@ -1019,11 +1097,15 @@ local function HandleSpellCastSucceeded(unitId, _, spellId)
         AddStat("reincarnations")
         lastReincarnationTime = GetTime()
     end
+    if not lifeLog.IsOwnCast(castGuid, spellId) then
+        return
+    end
+    AddStat("spellsCast")
     local spellName = GetSpellNameById(spellId)
     if spellName and IsSecret(spellName) then
         spellName = nil
     end
-    if spellName then
+    if spellName and not lifeLog.IsProfessionSpell(spellId, spellName) then
         IncrementNamedCounter(characterDB.spellsByName, spellName)
     end
     local gatheringStatKey = GATHERING_SPELL_IDS[spellId]
@@ -1302,10 +1384,69 @@ local function GetCharacterKey()
     return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
 end
 
+-- Removes duplicate copies of the same character. WoW Forever started
+-- returning "" from GetRealmName(), so the same character was saved once as
+-- "Na-CAMWOW EU4 Realm 4 PvP" (old LifeLog) and once as "Na-" (Mentor), and
+-- showed up twice in the character list. The character you are playing
+-- always wins (it is the live database); otherwise the copy with the most
+-- played time is kept, since it is the most recent snapshot.
+-- (Helpers are kept inside this function: the file is at Lua's limit of
+-- 200 local variables in the main chunk.)
+local function RemoveDuplicateCharacters()
+    -- Name and realm of a stored database. Older saves without info fall
+    -- back to the "Name-Realm" key they are stored under.
+    local function GetStoredNameAndRealm(characterKey, storedDatabase)
+        local storedInfo = type(storedDatabase) == "table" and storedDatabase.info or nil
+        local keyName, keyRealm = characterKey:match("^([^-]+)-(.*)$")
+        local storedName = (storedInfo and storedInfo.name) or keyName or characterKey
+        local storedRealm = (storedInfo and storedInfo.realm) or keyRealm or ""
+        return storedName, storedRealm
+    end
+
+    -- An empty (unknown) realm counts as a match for any realm.
+    local function IsSameRealmOrUnknown(firstRealm, secondRealm)
+        return firstRealm == "" or secondRealm == "" or firstRealm == secondRealm
+    end
+
+    local function GetStoredPlayedSeconds(storedDatabase)
+        return tonumber(type(storedDatabase) == "table" and storedDatabase.lastPlayedSeconds) or 0
+    end
+
+    local allCharacters = MentorLifeLogAccountDB.characters
+    local keptKeyByName = {}
+    local keysToRemove = {}
+    for characterKey, storedDatabase in pairs(allCharacters) do
+        local storedName, storedRealm = GetStoredNameAndRealm(characterKey, storedDatabase)
+        local nameKey = storedName:lower()
+        local keptKey = keptKeyByName[nameKey]
+        if not keptKey then
+            keptKeyByName[nameKey] = characterKey
+        else
+            local keptDatabase = allCharacters[keptKey]
+            local _, keptRealm = GetStoredNameAndRealm(keptKey, keptDatabase)
+            if IsSameRealmOrUnknown(storedRealm, keptRealm) then
+                local isStoredBetter = storedDatabase == characterDB
+                    or (keptDatabase ~= characterDB
+                        and GetStoredPlayedSeconds(storedDatabase) > GetStoredPlayedSeconds(keptDatabase))
+                if isStoredBetter then
+                    table.insert(keysToRemove, keptKey)
+                    keptKeyByName[nameKey] = characterKey
+                else
+                    table.insert(keysToRemove, characterKey)
+                end
+            end
+        end
+    end
+    for _, characterKey in ipairs(keysToRemove) do
+        allCharacters[characterKey] = nil
+    end
+end
+
 local function RegisterCharacterInAccount()
     MentorLifeLogAccountDB = MentorLifeLogAccountDB or {}
     MentorLifeLogAccountDB.characters = MentorLifeLogAccountDB.characters or {}
     MentorLifeLogAccountDB.characters[GetCharacterKey()] = characterDB
+    RemoveDuplicateCharacters()
 end
 
 -- Remembers name, class and level so the character list can show them.
@@ -1950,6 +2091,21 @@ local function InitializeDatabase()
     characterDB.playersGroupedWith  = characterDB.playersGroupedWith or {}
     characterDB.dungeonsByName      = characterDB.dungeonsByName or {}
     characterDB.reputationByFaction = characterDB.reputationByFaction or {}
+    -- Older saves counted hidden spells the server casts on you. Remove the
+    -- ones that are easy to spot: spells named after a faction (such as
+    -- "Gadgetzan", which comes with Gadgetzan reputation) and LOGINEFFECT.
+    for factionName in pairs(characterDB.reputationByFaction) do
+        characterDB.spellsByName[factionName] = nil
+    end
+    characterDB.spellsByName["LOGINEFFECT"] = nil
+    -- Profession casts no longer count as spells (see IsProfessionSpell).
+    for spellName in pairs(characterDB.spellsByName) do
+        if gatheringStatBySpellName[spellName] or lifeLog.PROFESSION_SPELL_NAMES[spellName]
+            or (characterDB.skillRanks and characterDB.skillRanks[spellName])
+            or (characterDB.craftedByItem and characterDB.craftedByItem[spellName]) then
+            characterDB.spellsByName[spellName] = nil
+        end
+    end
     characterDB.skillRanks          = characterDB.skillRanks or {}
     characterDB.skillMaxRanks       = characterDB.skillMaxRanks or {}
     characterDB.daysPlayed          = characterDB.daysPlayed or {}
@@ -2075,6 +2231,12 @@ local EVENT_HANDLERS = {
         characterDB.lastPlayedSeconds = totalPlayedSeconds
     end },
 
+    UNIT_SPELLCAST_SENT      = { "Spells", lifeLog.HandleSpellCastSent },
+    TRADE_SKILL_SHOW         = { "Spells", function() lifeLog.isProfessionWindowOpen = true end },
+    TRADE_SKILL_CLOSE        = { "Spells", function()
+        -- "Create all" can finish its last craft just after the window closes.
+        C_Timer.After(3, function() lifeLog.isProfessionWindowOpen = false end)
+    end },
     UNIT_SPELLCAST_SUCCEEDED = { "Spells", HandleSpellCastSucceeded },
 
     CHAT_MSG_WHISPER        = { "Chat", function() AddStat("whispersReceived") end },

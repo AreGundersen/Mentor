@@ -9,7 +9,7 @@ Every Mentor window uses WoW's own window frames and tabs, so it looks like part
 - A strip above the talent window shows where your **next 5 points** go, with talent icons, ranks and the level for each point.
 - The **full build** lists every level from 10 to 60 with the talent to put that point in and the rank it reaches.
 - Every spec follows a published level-by-level leveling order (mostly the Mobalytics WoW Forever guides). Druids can pick Feral DPS or Feral Tank. Balance is updated for the November 25 rework.
-- Switch spec in the Mentor window whenever you like.
+- Switch spec in the Mentor window whenever you like. With **dual spec**, Mentor switches along with your talents and remembers the spec you picked for each set.
 
 ## Gear
 - **Arrows on bag items** (Blizzard bags and Bagnon): green = upgrade, yellow = upgrade at a higher level, red = worse. A red cross marks items you can't use.

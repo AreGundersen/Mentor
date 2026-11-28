@@ -22,30 +22,21 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since the last test round
-    { "dualSpec", "Dual spec switches Mentor",
-        "With dual spec bought: switch spec - Mentor's spec, build, gear and guide follow. Click a spec in Mentor on one set of talents, switch: the other set keeps its own (or detects it from talents), and switching back gives your clicked spec again." },
-    { "balanceMoonkin", "Balance: Moonkin Form at 40",
-        "On a Balance druid, open Full build: Dreamstate at 35-39, Moonkin Form at 40, Improved Starfire 41-42, then Nature's Focus, Naturalist, Reflection and Genesis. At level 40 with 30 Balance points, Moonkin Form can be learned." },
-    { "tradeEnchant", "Best enchant in the trade window",
-        "As an enchanter, open trade with someone and have them put an item in \"Will not be traded\": a panel beside the trade window shows the best enchant for each spec of their class, whether you can make it, and a better one if there is. It closes with the trade." },
-    { "reagentReminders", "More reagent reminders",
-        "On a mage, rogue, paladin or shaman with the spell learned: leave town with too few Rune of Portals / Arcane Powder / Light Feathers / Blinding Powder / Symbol of Divinity / Fish Oil / Shiny Fish Scales - a reminder names the reagent and the spell." },
-    { "trainerRanks", "Trainers for Enchanting and Engineering",
-        "At Enchanting or Engineering skill cap 150 or 225: \"Trainers for Expert/Artisan\" names Hgarth / Kitta Firewind (Enchanting Expert), Annora in Uldaman (Enchanting Artisan), Roxxik / Springspindle (Engineering Expert)." },
-    { "routeUpdates", "Updated profession routes",
-        "Enchanting 200: the next step is Runed Truesilver Rod. Leatherworking 225: Rugged Armor Kit. Cooking 50: Longjaw Mud Snapper names the seller for your faction." },
-    -- Still open from earlier
-    { "expertTrainerRecipes", "Recipes that need a higher trainer",
-        "Tailoring 160-170 without Robe of Power learned: the panel says \"Not every trainer has it - go to\" Josef Gregorian (Undercity) for Horde / Georgio Bolero (Stormwind) for Alliance." },
-    { "casterWeaponEnchant", "Best enchant on a caster weapon",
-        "As an enchanter on a caster with a one-hand weapon: hover it - is there a \"Best enchant\" line? If not, type /mentor enchant and screenshot the \"Not understood\" lines for Claude." },
-    { "turnInZones", "Quest turn-ins in more zones",
-        "Finish quests in 2-3 different zones (also Forever's new ones): the turn-in reminder appears in each zone where they are turned in. Note any zone where it doesn't." },
-    -- Tested OK this cycle (removed): Expert/Artisan sources for the secondary
+    { "lifeLogDuplicates", "Life log: each character once",
+        "Log in, open the Life log (/mentor log) and open Characters: Na, Juju, Storm and Fandens are each listed once (no second row with a lower level), and \"All chars\" played time is no longer doubled." },
+    { "lifeLogHiddenSpells", "Life log: only real spells (issue #9)",
+        "Open the Life log (/mentor log) - \"Favorite spells\" no longer lists Gadgetzan, LOGINEFFECT or profession casts (Skinning, Leatherworking, crafted items like Bolt of Silk Cloth). Cast a few spells and (hunter/wand) let Auto Shot or Shoot run: they still count up. Skin and craft something: it does NOT show under Favorite spells, but still counts under gathering stats and Most crafted." },
+    -- Tested OK this cycle (removed): dual spec switches Mentor, Balance
+    -- Moonkin Form at 40, Expert/Artisan sources for the secondary
     -- professions, right-click in bags after the bank (issue #8), best enchant
     -- in tooltips, full build level by level, Balance Druid build, dungeon
     -- quests, Worth selling (panel, clicking, Journey, market data), Worth
     -- farming, checklist stays open.
+    -- Not tested, accepted as is for this release (hard to set up in game):
+    -- best enchant in the trade window, more reagent reminders, Enchanting
+    -- and Engineering trainers, updated profession routes, recipes that need
+    -- a higher trainer, best enchant on a caster weapon, quest turn-ins in
+    -- more zones. Fix them if a player reports a problem.
 }
 
 local STATE_ORDER = { [""] = "ok", ok = "problem", problem = "" }
