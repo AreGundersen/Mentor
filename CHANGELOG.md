@@ -5,6 +5,8 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+
+## 1.20.0 - 2026-11-28
 - Fix: Life log listed some characters twice in the character list (once from the old LifeLog addon, once from Mentor), because WoW Forever now gives addons an empty realm name. The copies are merged and "All chars" is no longer counted double.
 - Fix: Life log's "Favorite spells" counted hidden spells the game casts on you, such as "Gadgetzan" (which comes with Gadgetzan reputation) and LOGINEFFECT (#9). Only spells you cast yourself count now, and the old entries are removed.
 - Life log: profession casts (Skinning, Mining, Herb Gathering, Disenchant, opening a profession, Fishing and crafting) no longer count as Favorite spells. They still count in the gathering stats and Most crafted.
