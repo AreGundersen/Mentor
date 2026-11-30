@@ -126,6 +126,34 @@ local RESTRICTED_INTERFACE_FROM = 16000  -- Forever is 16001, Classic Era is 115
 local IS_COMBAT_LOG_RESTRICTED  = (issecretvalue ~= nil)
     or (CLIENT_INTERFACE_VERSION >= RESTRICTED_INTERFACE_FROM)
 
+-- WoW's built-in damage meter (C_DamageMeter): the way to track damage and
+-- healing where the combat log is restricted. It only gives totals per fight
+-- and per spell (no single hits, so no "highest crit"), and only out of
+-- combat. Some clients only fill it when the damage meter is switched on.
+function lifeLog.IsDamageMeterAvailable()
+    if not (C_DamageMeter and C_DamageMeter.GetAvailableCombatSessions and C_DamageMeter.GetCombatSessionFromID) then
+        return false
+    end
+    if C_DamageMeter.IsDamageMeterAvailable then
+        local callOk, isAvailable = pcall(C_DamageMeter.IsDamageMeterAvailable)
+        if callOk and isAvailable == false then
+            return false
+        end
+    end
+    return true
+end
+
+-- Is a stat row (or top list) trackable on this client?
+function lifeLog.IsStatTrackable(statDefinition)
+    if statDefinition.needsDamageMeter then
+        return lifeLog.IsDamageMeterAvailable()
+    end
+    if statDefinition.needsCombatLog and IS_COMBAT_LOG_RESTRICTED then
+        return statDefinition.orDamageMeter == true and lifeLog.IsDamageMeterAvailable()
+    end
+    return true
+end
+
 -- Item quality colors used in item links -> quality index.
 local QUALITY_BY_LINK_COLOR = {
     ["9d9d9d"] = 0, ["ffffff"] = 1, ["1eff00"] = 2,
@@ -162,9 +190,18 @@ local STAT_SECTIONS = {
         { key = "killingBlows",     label = "Killing blows",      format = "number", needsCombatLog = true },
         { key = "playerKills",      label = "Player kills",       format = "number", needsCombatLog = true },
         { key = "deaths",           label = "Deaths",             format = "number" },
-        { key = "damageDone",       label = "Damage done",        format = "number", needsCombatLog = true },
-        { key = "damageTaken",      label = "Damage taken",       format = "number", needsCombatLog = true },
-        { key = "healingDone",      label = "Healing done",       format = "number", needsCombatLog = true },
+        -- orDamageMeter = also trackable from WoW's built-in damage meter
+        -- (Forever), read after each fight. needsDamageMeter = only from it.
+        { key = "damageDone",       label = "Damage done",        format = "number", needsCombatLog = true, orDamageMeter = true },
+        { key = "damageTaken",      label = "Damage taken",       format = "number", needsCombatLog = true, orDamageMeter = true },
+        { key = "healingDone",      label = "Healing done",       format = "number", needsCombatLog = true, orDamageMeter = true },
+        { key = "mostFightDamage",  label = "Most damage in a fight",  format = "number", peak = true, needsDamageMeter = true },
+        { key = "highestFightDps",  label = "Highest DPS in a fight",   format = "number", peak = true, needsDamageMeter = true },
+        { key = "mostFightHealing", label = "Most healing in a fight", format = "number", peak = true, needsDamageMeter = true },
+        { key = "highestFightHps",  label = "Highest HPS in a fight",  format = "number", peak = true, needsDamageMeter = true },
+        { key = "mostFightDamageTaken", label = "Most damage taken in a fight", format = "number", peak = true, needsDamageMeter = true },
+        { key = "interrupts",       label = "Interrupts",         format = "number", needsDamageMeter = true },
+        { key = "dispels",          label = "Dispels",            format = "number", needsDamageMeter = true },
         { key = "healingReceived",  label = "Healing received",   format = "number", needsCombatLog = true },
         { key = "highestHit",       label = "Highest hit",        format = "number", peak = true, needsCombatLog = true },
         { key = "highestCrit",      label = "Highest crit",       format = "number", peak = true, needsCombatLog = true },
@@ -1733,7 +1770,7 @@ local function RefreshWindow()
         table.insert(rowsToShow, { kind = "header", label = section.title })
         for _, statDefinition in ipairs(section.stats) do
           -- Rows that cannot be tracked on this client are left out entirely.
-          if not (IS_COMBAT_LOG_RESTRICTED and statDefinition.needsCombatLog) then
+          if lifeLog.IsStatTrackable(statDefinition) then
             local statKey = statDefinition.key
             local sessionValue = computedSession[statKey] or sessionStats[statKey] or 0
             local totalValue = computedTotal[statKey]
@@ -1789,6 +1826,8 @@ local function RefreshWindow()
         { title = "Killed most by",       source = characterDB.deathsByKiller,     format = "number", needsCombatLog = true },
         { title = "Most time in zone",    source = characterDB.secondsByZone,      format = "time" },
         { title = "Favorite spells",      source = characterDB.spellsByName,       format = "number" },
+        { title = "Damage by spell",      source = characterDB.damageBySpell,      format = "number", needsCombatLog = true, orDamageMeter = true },
+        { title = "Healing by spell",     source = characterDB.healingBySpell,     format = "number", needsCombatLog = true, orDamageMeter = true },
         { title = "Most crafted",         source = characterDB.craftedByItem,      format = "number" },
         { title = "Most used consumables",source = characterDB.consumablesByItem,  format = "number" },
         { title = "Favorite emotes",      source = characterDB.emotesByName,       format = "number" },
@@ -1797,7 +1836,9 @@ local function RefreshWindow()
         { title = "Reputation earned",    source = characterDB.reputationByFaction,format = "number" },
     }
     for _, topList in ipairs(topLists) do
-      if not (IS_COMBAT_LOG_RESTRICTED and topList.needsCombatLog) then
+      -- Healing by spell only for characters that heal.
+      local hasEntries = next(topList.source or {}) ~= nil
+      if lifeLog.IsStatTrackable(topList) and (hasEntries or topList.title ~= "Healing by spell") then
         table.insert(rowsToShow, { kind = "header", label = topList.title })
         local topEntries = GetTopEntries(topList.source, TOP_LIST_SIZE)
         if #topEntries == 0 then
@@ -2085,6 +2126,8 @@ local function InitializeDatabase()
     characterDB.secondsByZone   = characterDB.secondsByZone or {}
     characterDB.levelHistory    = characterDB.levelHistory or {}
     characterDB.spellsByName        = characterDB.spellsByName or {}
+    characterDB.damageBySpell       = characterDB.damageBySpell or {}
+    characterDB.healingBySpell      = characterDB.healingBySpell or {}
     characterDB.craftedByItem       = characterDB.craftedByItem or {}
     characterDB.consumablesByItem   = characterDB.consumablesByItem or {}
     characterDB.emotesByName        = characterDB.emotesByName or {}
@@ -2120,6 +2163,165 @@ local function InitializeDatabase()
         end
     end
     RegisterCharacterInAccount()
+end
+
+--------------------------------------------------------------------------------
+-- Damage and healing from WoW's damage meter (where the combat log is
+-- restricted). After each fight, when the numbers are no longer secret, every
+-- damage meter session is read: what was added since the last read goes into
+-- the totals and the per-spell lists, and each session's own total and
+-- per-second rate can set a "most in a fight" record. Counting only what was
+-- added means a session that grows over several fights is never counted twice.
+--------------------------------------------------------------------------------
+-- One do-block keeps these helpers out of the file's main scope (Lua allows
+-- at most 200 locals there).
+do
+local DAMAGE_METER_TYPES = {
+    damage  = 0,   -- Enum.DamageMeterType.DamageDone
+    healing = 2,   -- HealingDone
+    interrupts = 5,
+    dispels = 6,
+    damageTaken = 7,
+}
+local MINIMUM_FIGHT_SECONDS_FOR_RATE = 10   -- shorter fights give silly DPS (one big hit)
+local DAMAGE_METER_READ_DELAY_SECONDS = 1   -- let the meter close the fight first
+
+-- [sessionID] = { [meter type name] = amount counted, spells = { [type name] = { [spellId] = amount } } }
+local countedBySession = {}
+local hasReadDamageMeter = false
+local isDamageMeterReadScheduled = false
+
+local function ReadPlainNumber(value)
+    if type(value) ~= "number" or IsSecret(value) or value ~= value then
+        return nil
+    end
+    return value
+end
+
+local function GetMeterEnumValue(typeName)
+    local meterEnum = Enum and Enum.DamageMeterType
+    local enumNames = { damage = "DamageDone", healing = "HealingDone", interrupts = "Interrupts",
+        dispels = "Dispels", damageTaken = "DamageTaken" }
+    return (meterEnum and meterEnum[enumNames[typeName]]) or DAMAGE_METER_TYPES[typeName]
+end
+
+-- Your own line in a damage meter session: total and per second, or nil.
+local function ReadOwnSessionAmounts(sessionId, typeName)
+    local callOk, session = pcall(C_DamageMeter.GetCombatSessionFromID, sessionId, GetMeterEnumValue(typeName))
+    if not callOk or type(session) ~= "table" or type(session.combatSources) ~= "table" then
+        return nil
+    end
+    for _, combatSource in ipairs(session.combatSources) do
+        if combatSource.isLocalPlayer == true then
+            return ReadPlainNumber(combatSource.totalAmount), ReadPlainNumber(combatSource.amountPerSecond)
+        end
+    end
+    return nil
+end
+
+-- Your spells in a session: { [spellId] = total }, or nil.
+local function ReadOwnSpellAmounts(sessionId, typeName)
+    if not C_DamageMeter.GetCombatSessionSourceFromID then
+        return nil
+    end
+    local playerGuid = UnitGUID("player")
+    local callOk, sessionSource = pcall(C_DamageMeter.GetCombatSessionSourceFromID, sessionId, GetMeterEnumValue(typeName), playerGuid)
+    if not callOk or type(sessionSource) ~= "table" or type(sessionSource.combatSpells) ~= "table" then
+        return nil
+    end
+    local amountsBySpell = {}
+    for _, combatSpell in ipairs(sessionSource.combatSpells) do
+        local spellId, spellTotal = ReadPlainNumber(combatSpell.spellID), ReadPlainNumber(combatSpell.totalAmount)
+        if spellId and spellTotal then
+            amountsBySpell[spellId] = (amountsBySpell[spellId] or 0) + spellTotal
+        end
+    end
+    return amountsBySpell
+end
+
+local function GetSpellNameForList(spellId)
+    local spellName = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellId)
+    if spellName and not IsSecret(spellName) and spellName ~= "" then
+        return spellName
+    end
+    return spellId == 6603 and "Auto Attack" or ("Spell " .. spellId)
+end
+
+-- Reads one session. isRecording false: only remember what is in it (the
+-- first read after logging in or /reload, which was counted before).
+local function ReadDamageMeterSession(sessionId, isRecording)
+    local counted = countedBySession[sessionId]
+    if not counted then
+        counted = { spells = {} }
+        countedBySession[sessionId] = counted
+    end
+    local STAT_KEYS = { damage = "damageDone", healing = "healingDone", damageTaken = "damageTaken",
+        interrupts = "interrupts", dispels = "dispels" }
+    local FIGHT_RECORDS = { damage = { "mostFightDamage", "highestFightDps" }, healing = { "mostFightHealing", "highestFightHps" },
+        damageTaken = { "mostFightDamageTaken" } }
+    for typeName, statKey in pairs(STAT_KEYS) do
+        local sessionTotal, perSecond = ReadOwnSessionAmounts(sessionId, typeName)
+        if sessionTotal then
+            local addedAmount = sessionTotal - (counted[typeName] or 0)
+            counted[typeName] = sessionTotal
+            if isRecording and addedAmount > 0 then
+                AddStat(statKey, math.floor(addedAmount + 0.5))
+                local fightRecords = FIGHT_RECORDS[typeName]
+                if fightRecords then
+                    SetPeakStat(fightRecords[1], math.floor(sessionTotal + 0.5))
+                    -- The fight's length is total / per second.
+                    local fightSeconds = perSecond and perSecond > 0 and sessionTotal / perSecond
+                    if fightRecords[2] and fightSeconds and fightSeconds >= MINIMUM_FIGHT_SECONDS_FOR_RATE then
+                        SetPeakStat(fightRecords[2], math.floor(perSecond + 0.5))
+                    end
+                end
+            end
+        end
+    end
+    for typeName, spellList in pairs({ damage = characterDB.damageBySpell, healing = characterDB.healingBySpell }) do
+        local amountsBySpell = ReadOwnSpellAmounts(sessionId, typeName)
+        if amountsBySpell then
+            counted.spells[typeName] = counted.spells[typeName] or {}
+            local countedSpells = counted.spells[typeName]
+            for spellId, spellTotal in pairs(amountsBySpell) do
+                local addedAmount = spellTotal - (countedSpells[spellId] or 0)
+                countedSpells[spellId] = spellTotal
+                if isRecording and addedAmount > 0 then
+                    IncrementNamedCounter(spellList, GetSpellNameForList(spellId), math.floor(addedAmount + 0.5))
+                end
+            end
+        end
+    end
+end
+
+local function ReadDamageMeter()
+    isDamageMeterReadScheduled = false
+    if not lifeLog.IsDamageMeterAvailable() or (UnitAffectingCombat and UnitAffectingCombat("player")) then
+        return
+    end
+    local callOk, availableSessions = pcall(C_DamageMeter.GetAvailableCombatSessions)
+    if not callOk or type(availableSessions) ~= "table" then
+        return
+    end
+    for _, sessionInfo in ipairs(availableSessions) do
+        local sessionId = ReadPlainNumber(sessionInfo.sessionID)
+        if sessionId then
+            ReadDamageMeterSession(sessionId, hasReadDamageMeter)
+        end
+    end
+    hasReadDamageMeter = true
+end
+
+function lifeLog.ScheduleDamageMeterRead()
+    if isDamageMeterReadScheduled or not lifeLog.IsDamageMeterAvailable() then
+        return
+    end
+    isDamageMeterReadScheduled = true
+    C_Timer.After(DAMAGE_METER_READ_DELAY_SECONDS, function()
+        RunSafely("Damage meter", ReadDamageMeter)
+    end)
+end
+lifeLog.ReadDamageMeter = ReadDamageMeter   -- for tests
 end
 
 --------------------------------------------------------------------------------
@@ -2193,7 +2395,14 @@ local EVENT_HANDLERS = {
     GROUP_ROSTER_UPDATE = { "Groups", function() ScanGroupMembers(true) end },
     GROUP_LEFT = { "Groups", function() wipe(currentGroupMembers) end },
 
-    PLAYER_ENTERING_WORLD = { "Dungeons", HandleZoneChange },
+    PLAYER_ENTERING_WORLD = { "Dungeons", function(...)
+        -- First damage meter read: remember what is already there.
+        pcall(lifeLog.ScheduleDamageMeterRead)
+        HandleZoneChange(...)
+    end },
+    -- Damage meter: read after every fight (out of combat).
+    PLAYER_REGEN_ENABLED = { "Damage meter", function() lifeLog.ScheduleDamageMeterRead() end },
+    DAMAGE_METER_COMBAT_SESSION_UPDATED = { "Damage meter", function() lifeLog.ScheduleDamageMeterRead() end },
     ZONE_CHANGED_NEW_AREA = { "Dungeons", HandleZoneChange },
 
     PLAYER_XP_UPDATE        = { "Experience", function()

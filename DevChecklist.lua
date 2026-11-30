@@ -22,21 +22,8 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since the last test round
-    { "lifeLogDuplicates", "Life log: each character once",
-        "Log in, open the Life log (/mentor log) and open Characters: Na, Juju, Storm and Fandens are each listed once (no second row with a lower level), and \"All chars\" played time is no longer doubled." },
-    { "lifeLogHiddenSpells", "Life log: only real spells (issue #9)",
-        "Open the Life log (/mentor log) - \"Favorite spells\" no longer lists Gadgetzan, LOGINEFFECT or profession casts (Skinning, Leatherworking, crafted items like Bolt of Silk Cloth). Cast a few spells and (hunter/wand) let Auto Shot or Shoot run: they still count up. Skin and craft something: it does NOT show under Favorite spells, but still counts under gathering stats and Most crafted." },
-    -- Tested OK this cycle (removed): dual spec switches Mentor, Balance
-    -- Moonkin Form at 40, Expert/Artisan sources for the secondary
-    -- professions, right-click in bags after the bank (issue #8), best enchant
-    -- in tooltips, full build level by level, Balance Druid build, dungeon
-    -- quests, Worth selling (panel, clicking, Journey, market data), Worth
-    -- farming, checklist stays open.
-    -- Not tested, accepted as is for this release (hard to set up in game):
-    -- best enchant in the trade window, more reagent reminders, Enchanting
-    -- and Engineering trainers, updated profession routes, recipes that need
-    -- a higher trainer, best enchant on a caster weapon, quest turn-ins in
-    -- more zones. Fix them if a player reports a problem.
+    { "damageMeterLifeLog", "Life log: damage and healing",
+        "Fight a few mobs, then open the life log, Combat: Damage done, Damage taken, Most damage in a fight and Highest DPS in a fight (fights over 10 s) have values, and \"Damage by spell\" lists your spells. Healers: healing rows and \"Healing by spell\" too. /reload: the totals don't jump (nothing counted twice). If everything stays empty, turn WoW's damage meter on and try again." },
 }
 
 local STATE_ORDER = { [""] = "ok", ok = "problem", problem = "" }

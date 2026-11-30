@@ -5,6 +5,7 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- **Life log - damage and healing on WoW Forever:** read from WoW's built-in damage meter after each fight: damage done, healing done, damage taken, interrupts and dispels, records for most damage / healing / damage taken in one fight and highest DPS / HPS in a fight (fights of 10 seconds or more), and your top spells by damage and by healing. Single hits (highest hit, highest crit, highest heal) can't be tracked on Forever: the game only gives addons totals.
 
 ## 1.20.0 - 2026-11-28
 - Fix: Life log listed some characters twice in the character list (once from the old LifeLog addon, once from Mentor), because WoW Forever now gives addons an empty realm name. The copies are merged and "All chars" is no longer counted double.
