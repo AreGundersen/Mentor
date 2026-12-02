@@ -1981,6 +1981,10 @@ local function BuildWindow()
     -- The WoW window is taller: its portrait and title take more room at the top.
     mainFrame:SetSize(WINDOW_WIDTH, WINDOW_HEIGHT + (nativeWindow and (CONTENT_TOP - TITLE_BAR_HEIGHT) or 0))
     mainFrame:SetFrameStrata("MEDIUM")
+    -- Comes to the front, whole, over the Mentor window and other windows.
+    if Mentor.NativeFrame then
+        Mentor.NativeFrame.MakeToplevel(mainFrame)
+    end
     mainFrame:SetClampedToScreen(true)
     mainFrame:SetMovable(true)
     mainFrame:EnableMouse(true)

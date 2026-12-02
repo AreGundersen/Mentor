@@ -458,6 +458,10 @@ end
 
 local function BuildMainWindow()
     mainFrame:SetFrameStrata("MEDIUM")
+    -- Comes to the front, whole, over the Life log and other windows.
+    if Mentor.NativeFrame then
+        Mentor.NativeFrame.MakeToplevel(mainFrame)
+    end
     mainFrame:SetClampedToScreen(true)
     mainFrame:SetMovable(true)
     mainFrame:EnableMouse(true)

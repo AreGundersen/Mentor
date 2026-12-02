@@ -22,6 +22,8 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since the last test round
+    { "windowsOverlap", "Mentor window and Life log don't mix",
+        "Open the Mentor window and the Life log on top of each other: one is fully in front. Click the one behind: it comes to the front, whole. Opening one brings it to the front too." },
     { "damageMeterLifeLog", "Life log: damage and healing",
         "Fight a few mobs, then open the life log, Combat: Damage done, Damage taken, Most damage in a fight and Highest DPS in a fight (fights over 10 s) have values, and \"Damage by spell\" lists your spells. Healers: healing rows and \"Healing by spell\" too. /reload: the totals don't jump (nothing counted twice). If everything stays empty, turn WoW's damage meter on and try again." },
 }

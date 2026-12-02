@@ -34,6 +34,24 @@ local function FindField(frame, fieldName, containerName)
     return nil
 end
 
+-- Windows of their own (Mentor, Life log, ...) share the MEDIUM strata. Without
+-- this, two open windows can mix: parts of one drawn over the other. A
+-- toplevel window comes to the front, whole, when clicked or shown.
+function nativeFrame.MakeToplevel(window)
+    if not window or window.isToplevelSet then
+        return
+    end
+    window.isToplevelSet = true
+    if window.SetToplevel then
+        window:SetToplevel(true)
+    end
+    if window.HookScript and window.Raise then
+        window:HookScript("OnShow", function(shownWindow)
+            shownWindow:Raise()
+        end)
+    end
+end
+
 function nativeFrame.CreateWindow(frameName, parentFrame, titleText)
     local isCreated, window = pcall(CreateFrame, "Frame", frameName, parentFrame, "ButtonFrameTemplate")
     if not isCreated or not window then
@@ -53,6 +71,9 @@ function nativeFrame.CreateWindow(frameName, parentFrame, titleText)
     end
     window.closeButton = FindField(window, "CloseButton")
     window.isNative = true
+    if parentFrame == UIParent then
+        nativeFrame.MakeToplevel(window)
+    end
     return window
 end
 
