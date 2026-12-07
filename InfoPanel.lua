@@ -88,6 +88,10 @@ local FOOTER_BUTTON_HEIGHT = 20
 -- title in its title bar and the rows in its dark inset. nil when this client
 -- lacks the template; then the caller makes Mentor's own dark box.
 local NATIVE_TITLE_BAR_HEIGHT = 22
+local NATIVE_PANEL_WIDTH = 240
+local NATIVE_SIDE_PADDING = 16      -- inside the frame's border
+local NATIVE_BOTTOM_PADDING = 12
+local LABEL_WIDTH = 70              -- room for the row labels; the value gets the rest
 local function CreateNativePanel(frameName)
     if not (Mentor.NativeFrame and ButtonFrameTemplate_HidePortrait) then
         return nil
@@ -119,9 +123,19 @@ function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, d
     local isNative = panel ~= nil
     panel = panel or CreateFrame("Frame", frameName, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     panel.isNative = isNative
-    local footerHeight = footerButtonText and (FOOTER_BUTTON_HEIGHT + 6) or 0
-    panel:SetSize(PANEL_WIDTH, PANEL_PADDING * 2 + HEADER_HEIGHT + #rowDefinitions * ROW_HEIGHT + footerHeight)
-    panel:SetFrameStrata("MEDIUM")
+    -- WoW's frame has a thick border: wider window, more room at the sides
+    -- and the bottom, so values don't run into the border.
+    local panelWidth = isNative and NATIVE_PANEL_WIDTH or PANEL_WIDTH
+    local sidePadding = isNative and NATIVE_SIDE_PADDING or PANEL_PADDING
+    local bottomPadding = isNative and NATIVE_BOTTOM_PADDING or PANEL_PADDING
+    local footerHeight = footerButtonText and (FOOTER_BUTTON_HEIGHT + 8) or 0
+    local function GetPanelHeight(rowCount)
+        return PANEL_PADDING + bottomPadding + HEADER_HEIGHT + rowCount * ROW_HEIGHT + footerHeight
+    end
+    panel:SetSize(panelWidth, GetPanelHeight(#rowDefinitions))
+    -- Above the action bars and their end-cap art (gryphons / lions): these
+    -- small windows often sit right next to them.
+    panel:SetFrameStrata(isNative and "HIGH" or "MEDIUM")
     panel:SetClampedToScreen(true)
 
     if isNative then
@@ -158,20 +172,20 @@ function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, d
     for rowIndex, rowDefinition in ipairs(rowDefinitions) do
         local rowTopOffset = -PANEL_PADDING - HEADER_HEIGHT - (rowIndex - 1) * ROW_HEIGHT
         local labelText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        labelText:SetPoint("TOPLEFT", PANEL_PADDING, rowTopOffset)
+        labelText:SetPoint("TOPLEFT", sidePadding, rowTopOffset)
         labelText:SetTextColor(LABEL_COLOR[1], LABEL_COLOR[2], LABEL_COLOR[3])
         labelText:SetText(rowDefinition.label)
         if rowDefinition.toggle then
             local switch = Mentor.CreateSwitch(panel, rowDefinition.toggle.isOn, rowDefinition.toggle.setOn,
                 rowDefinition.toggle.tooltip)
-            switch:SetPoint("TOPRIGHT", -PANEL_PADDING + 4, rowTopOffset + 5)
+            switch:SetPoint("TOPRIGHT", -sidePadding + 4, rowTopOffset + 5)
             panel.switches[rowDefinition.key] = switch
             table.insert(panel.rowParts, { key = rowDefinition.key, label = labelText, switch = switch })
         else
             local valueText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            valueText:SetPoint("TOPRIGHT", -PANEL_PADDING, rowTopOffset)
+            valueText:SetPoint("TOPRIGHT", -sidePadding, rowTopOffset)
             valueText:SetJustifyH("RIGHT")
-            valueText:SetWidth(PANEL_WIDTH - PANEL_PADDING * 2 - 70)
+            valueText:SetWidth(panelWidth - sidePadding * 2 - LABEL_WIDTH)
             valueText:SetWordWrap(false)
             valueText:SetText("--")
             panel.values[rowDefinition.key] = valueText
@@ -190,22 +204,22 @@ function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, d
             valuePart:SetShown(isShown)
             if isShown then
                 local rowTopOffset = -PANEL_PADDING - HEADER_HEIGHT - shownCount * ROW_HEIGHT
-                rowPart.label:SetPoint("TOPLEFT", PANEL_PADDING, rowTopOffset)
+                rowPart.label:SetPoint("TOPLEFT", sidePadding, rowTopOffset)
                 if rowPart.value then
-                    valuePart:SetPoint("TOPRIGHT", -PANEL_PADDING, rowTopOffset)
+                    valuePart:SetPoint("TOPRIGHT", -sidePadding, rowTopOffset)
                 else
-                    valuePart:SetPoint("TOPRIGHT", -PANEL_PADDING + 4, rowTopOffset + 5)
+                    valuePart:SetPoint("TOPRIGHT", -sidePadding + 4, rowTopOffset + 5)
                 end
                 shownCount = shownCount + 1
             end
         end
-        self:SetHeight(PANEL_PADDING * 2 + HEADER_HEIGHT + shownCount * ROW_HEIGHT + footerHeight)
+        self:SetHeight(GetPanelHeight(shownCount))
     end
     if footerButtonText then
         panel.footerButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
         panel.footerButton:SetHeight(FOOTER_BUTTON_HEIGHT)
-        panel.footerButton:SetPoint("BOTTOMLEFT", PANEL_PADDING, PANEL_PADDING)
-        panel.footerButton:SetPoint("BOTTOMRIGHT", -PANEL_PADDING, PANEL_PADDING)
+        panel.footerButton:SetPoint("BOTTOMLEFT", sidePadding, bottomPadding)
+        panel.footerButton:SetPoint("BOTTOMRIGHT", -sidePadding, bottomPadding)
         panel.footerButton:SetText(footerButtonText)
     end
     -- Switches show their saved value whenever the window appears.

@@ -335,11 +335,11 @@ local function UpdateDisplay()
     if not isFishingModeOn then
         values.status:SetText(OFF_TEXT .. "Off|r")
     elseif isBobberOut then
-        values.status:SetText(ON_TEXT .. "Bobber out - press to reel in|r")
+        values.status:SetText(ON_TEXT .. "Bite? Press to reel in|r")
     elseif isLureKeyBound then
-        values.status:SetText(ON_TEXT .. "Press to put on a lure|r")
+        values.status:SetText(ON_TEXT .. "Press for a lure|r")
     else
-        values.status:SetText(ON_TEXT .. "On - press to cast|r")
+        values.status:SetText(ON_TEXT .. "Press to cast|r")
     end
     values.fishKey:SetText(GetFishingKey())
 
