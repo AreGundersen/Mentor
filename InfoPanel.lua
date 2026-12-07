@@ -1,7 +1,8 @@
 --------------------------------------------------------------------------------
 -- Mentor - InfoPanel.lua
--- Small movable "label | value" windows in the Mentor style, used by Level
--- pace (LevelPace.lua) and Auto vendor (AutoVendor.lua):
+-- Small movable "label | value" windows in WoW's window style (like Mentor's
+-- big windows, see CreateNativePanel), used by Level pace (LevelPace.lua),
+-- Auto vendor (AutoVendor.lua) and One-key fishing (Fishing.lua):
 --
 --   [logo] Level pace
 --   ------------------------------
@@ -81,30 +82,74 @@ end
 -- Returns the panel; panel.values[key] is the value FontString of each row.
 local FOOTER_BUTTON_HEIGHT = 20
 
+-- The small window in WoW's own style, like Mentor's big windows: Blizzard's
+-- window frame (ButtonFrameTemplate) without the round portrait and without
+-- the close button (these windows are turned on and off in Settings), the
+-- title in its title bar and the rows in its dark inset. nil when this client
+-- lacks the template; then the caller makes Mentor's own dark box.
+local NATIVE_TITLE_BAR_HEIGHT = 22
+local function CreateNativePanel(frameName)
+    if not (Mentor.NativeFrame and ButtonFrameTemplate_HidePortrait) then
+        return nil
+    end
+    local isCreated, panel = pcall(CreateFrame, "Frame", frameName, UIParent, "ButtonFrameTemplate")
+    if not isCreated or not panel then
+        return nil
+    end
+    pcall(ButtonFrameTemplate_HidePortrait, panel)
+    if ButtonFrameTemplate_HideButtonBar then
+        pcall(ButtonFrameTemplate_HideButtonBar, panel)
+    end
+    local closeButton = panel.CloseButton
+    if type(closeButton) == "table" and closeButton.Hide then
+        closeButton:Hide()
+    end
+    -- The inset fills the window under the title bar.
+    local inset = panel.Inset
+    if type(inset) == "table" and inset.ClearAllPoints then
+        inset:ClearAllPoints()
+        inset:SetPoint("TOPLEFT", 4, -NATIVE_TITLE_BAR_HEIGHT - 2)
+        inset:SetPoint("BOTTOMRIGHT", -4, 4)
+    end
+    return panel
+end
+
 function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, defaultPosition, footerButtonText)
-    local panel = CreateFrame("Frame", frameName, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    local panel = CreateNativePanel(frameName)
+    local isNative = panel ~= nil
+    panel = panel or CreateFrame("Frame", frameName, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    panel.isNative = isNative
     local footerHeight = footerButtonText and (FOOTER_BUTTON_HEIGHT + 6) or 0
     panel:SetSize(PANEL_WIDTH, PANEL_PADDING * 2 + HEADER_HEIGHT + #rowDefinitions * ROW_HEIGHT + footerHeight)
     panel:SetFrameStrata("MEDIUM")
     panel:SetClampedToScreen(true)
-    if panel.SetBackdrop then
-        panel:SetBackdrop(PANEL_BACKDROP)
-        panel:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.9)
-    end
 
-    -- Header: logo, title, and a thin gold line under it.
-    local logo = panel:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture(LOGO_TEXTURE)
-    logo:SetSize(LOGO_SIZE, LOGO_SIZE)
-    logo:SetPoint("TOPLEFT", PANEL_PADDING - 2, -PANEL_PADDING + 2)
-    local titleText = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    titleText:SetPoint("LEFT", logo, "RIGHT", 6, 0)
-    titleText:SetText(title)
-    local divider = panel:CreateTexture(nil, "ARTWORK")
-    divider:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.3)
-    divider:SetHeight(1)
-    divider:SetPoint("TOPLEFT", PANEL_PADDING, -PANEL_PADDING - HEADER_HEIGHT + 4)
-    divider:SetPoint("TOPRIGHT", -PANEL_PADDING, -PANEL_PADDING - HEADER_HEIGHT + 4)
+    if isNative then
+        -- Title in the title bar, with Mentor's logo at its left end.
+        Mentor.NativeFrame.SetTitle(panel, title)
+        local logo = panel:CreateTexture(nil, "OVERLAY")
+        logo:SetTexture(LOGO_TEXTURE)
+        logo:SetSize(LOGO_SIZE, LOGO_SIZE)
+        logo:SetPoint("TOPLEFT", 6, -3)
+    else
+        if panel.SetBackdrop then
+            panel:SetBackdrop(PANEL_BACKDROP)
+            panel:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.9)
+        end
+        -- Header: logo, title, and a thin gold line under it.
+        local logo = panel:CreateTexture(nil, "ARTWORK")
+        logo:SetTexture(LOGO_TEXTURE)
+        logo:SetSize(LOGO_SIZE, LOGO_SIZE)
+        logo:SetPoint("TOPLEFT", PANEL_PADDING - 2, -PANEL_PADDING + 2)
+        local titleText = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        titleText:SetPoint("LEFT", logo, "RIGHT", 6, 0)
+        titleText:SetText(title)
+        local divider = panel:CreateTexture(nil, "ARTWORK")
+        divider:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.3)
+        divider:SetHeight(1)
+        divider:SetPoint("TOPLEFT", PANEL_PADDING, -PANEL_PADDING - HEADER_HEIGHT + 4)
+        divider:SetPoint("TOPRIGHT", -PANEL_PADDING, -PANEL_PADDING - HEADER_HEIGHT + 4)
+    end
 
     -- Rows: label on the left, value on the right.
     panel.values = {}
