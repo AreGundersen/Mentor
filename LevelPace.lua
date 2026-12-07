@@ -202,8 +202,8 @@ local function FormatFinishedQuestXP(remainingXP)
     if finishedQuestXP >= remainingXP then
         return string.format("|cff33ff33%s (%d) = level!|r", FormatNumber(finishedQuestXP), finishedQuestCount)
     end
-    local questWord = finishedQuestCount == 1 and "quest" or "quests"
-    return string.format("|cffffd100%s|r |cffa6a6a6(%d %s)|r", FormatNumber(finishedQuestXP), finishedQuestCount, questWord)
+    -- The count of quests in brackets (the row label says "Quests done").
+    return string.format("|cffffd100%s|r |cffa6a6a6(%d)|r", FormatNumber(finishedQuestXP), finishedQuestCount)
 end
 
 local function UpdateDisplay()
@@ -229,7 +229,8 @@ local function UpdateDisplay()
     local remainingXP = maxXP - currentXP
     local restedXP = GetXPExhaustion() or 0
     local percentDone = maxXP > 0 and (currentXP / maxXP * 100) or 0
-    values.currentXP:SetText(string.format("%s / %s |cffa6a6a6(%.1f%%)|r", FormatNumber(currentXP), FormatNumber(maxXP), percentDone))
+    -- No percentage here (it is on "To level"), so the row fits the small window.
+    values.currentXP:SetText(string.format("%s / %s", FormatNumber(currentXP), FormatNumber(maxXP)))
     values.remainingXP:SetText(string.format("%s |cffa6a6a6(%.1f%%)|r", FormatNumber(remainingXP), 100 - percentDone))
     values.restedXP:SetText(restedXP > 0 and ("|cff66ccff" .. FormatNumber(restedXP) .. "|r") or "None")
     values.questXP:SetText(FormatFinishedQuestXP(remainingXP))

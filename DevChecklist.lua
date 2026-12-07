@@ -22,10 +22,12 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since the last test round
-    { "autoVendorSettings", "Auto vendor switches in Settings",
-        "Settings > Gold: under Auto vendor are Sell junk, Repair and Sell \"vendor it\" gear (indented, greyed out while Auto vendor is off). Switch one off and visit a vendor: that part is skipped. The Auto vendor window only shows junk value, junk items and durability." },
-    { "smallWindowsWidth", "Small windows a bit narrower",
-        "One-key fishing, Auto vendor and Level pace are a little narrower again, and the values still fit inside the border." },
+    { "smallWindowsNoMixing", "Small windows don't mix",
+        "Drag One-key fishing over Level pace: one is fully in front, nothing from the window behind shows through. Click the one behind: it comes to the front, whole." },
+    { "autoVendorFrame", "Auto vendor window frame",
+        "The Auto vendor window (3 rows) has a normal frame: the corners don't overlap, all three rows are inside it." },
+    { "smallWindowsNarrow", "Small windows narrower (200)",
+        "One-key fishing, Auto vendor and Level pace are narrower. Level pace: XP shows \"104,362 / 153,900\" (the % is on To level), Quests done shows \"33,450 (11)\". Nothing is cut off with ..." },
 }
 
 local STATE_ORDER = { [""] = "ok", ok = "problem", problem = "" }

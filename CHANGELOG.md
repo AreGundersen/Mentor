@@ -5,9 +5,10 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- Level pace: XP without the percentage (it is on To level) and Quests done as "33,450 (11)", so the rows fit the narrower window.
 - Auto vendor: Sell junk, Repair and Sell "vendor it" gear are switched in Settings (under Auto vendor) instead of in the small window.
 - Fix: One-key fishing missed catches when auto loot took the fish before the loot window opened, so catches and catches per hour were too low.
-- The small windows (One-key fishing, Auto vendor, Level pace) use WoW's own window frame like Mentor's big windows: title in the title bar with Mentor's logo, rows in the dark inset, a bit wider so values fit, drawn above the action bar art.
+- The small windows (One-key fishing, Auto vendor, Level pace) use WoW's own window frame like Mentor's big windows: title in the title bar with Mentor's logo, rows in the dark inset, drawn above the action bar art. Each comes to the front, whole, when shown or clicked, so two of them never mix.
 - **One-key fishing:** starting fishing mode equips your fishing pole, and your weapons come back when you stop - and when a fight starts while fishing (the pole goes back on after the fight). With no lure on the pole and one in your bags, the key puts the best lure on first. The window shows your fishing skill with the lure bonus, your fishing rank (Apprentice to Artisan), the lure's time left and catches per hour. While fishing mode is off the window is smaller (only skill and rank).
 - Fix: Sell advice and Auto vendor treated fishing poles other than the basic one as "Just vendor it" gear. Every fishing pole now counts as a profession tool and is never sold.
 - Fix: the Mentor window and the Life log could be drawn mixed into each other when both were open. Each window now comes to the front, whole, when you click it or open it.

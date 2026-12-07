@@ -88,10 +88,11 @@ local FOOTER_BUTTON_HEIGHT = 20
 -- title in its title bar and the rows in its dark inset. nil when this client
 -- lacks the template; then the caller makes Mentor's own dark box.
 local NATIVE_TITLE_BAR_HEIGHT = 22
-local NATIVE_PANEL_WIDTH = 220
+local NATIVE_PANEL_WIDTH = 200
+local NATIVE_MINIMUM_HEIGHT = 100   -- shorter, and the frame's corner art overlaps
 local NATIVE_SIDE_PADDING = 14      -- inside the frame's border
 local NATIVE_BOTTOM_PADDING = 12
-local LABEL_WIDTH = 70              -- room for the row labels; the value gets the rest
+local LABEL_WIDTH = 66              -- room for the row labels; the value gets the rest
 local function CreateNativePanel(frameName)
     if not (Mentor.NativeFrame and ButtonFrameTemplate_HidePortrait) then
         return nil
@@ -130,12 +131,18 @@ function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, d
     local bottomPadding = isNative and NATIVE_BOTTOM_PADDING or PANEL_PADDING
     local footerHeight = footerButtonText and (FOOTER_BUTTON_HEIGHT + 8) or 0
     local function GetPanelHeight(rowCount)
-        return PANEL_PADDING + bottomPadding + HEADER_HEIGHT + rowCount * ROW_HEIGHT + footerHeight
+        local contentHeight = PANEL_PADDING + bottomPadding + HEADER_HEIGHT + rowCount * ROW_HEIGHT + footerHeight
+        return isNative and math.max(contentHeight, NATIVE_MINIMUM_HEIGHT) or contentHeight
     end
     panel:SetSize(panelWidth, GetPanelHeight(#rowDefinitions))
     -- Above the action bars and their end-cap art (gryphons / lions): these
     -- small windows often sit right next to them.
     panel:SetFrameStrata(isNative and "HIGH" or "MEDIUM")
+    -- Two small windows on top of each other must not mix: each comes to the
+    -- front, whole, when shown or clicked (NativeFrame.lua).
+    if Mentor.NativeFrame and Mentor.NativeFrame.MakeToplevel then
+        Mentor.NativeFrame.MakeToplevel(panel)
+    end
     panel:SetClampedToScreen(true)
 
     if isNative then

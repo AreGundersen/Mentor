@@ -41,7 +41,7 @@ local function IsAutoRepairOn() return MentorDB and MentorDB.isAutoRepairEnabled
 local ROW_DEFINITIONS = {
     { key = "junkValue",  label = "Junk value" },
     { key = "junkCount",  label = "Junk items" },
-    { key = "durability", label = "Lowest durability" },
+    { key = "durability", label = "Durability" },   -- your most worn item
 }
 -- Sell junk, Repair and Sell "vendor it" gear are switched in Settings,
 -- under Auto vendor (UI.lua).
