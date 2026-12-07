@@ -27,7 +27,7 @@ local CHECKLIST_ITEMS = {
     { "fishingPoleSwap", "Fishing: pole on, weapons back",
         "Start fishing mode with weapons equipped: the pole goes in your hands. Stop: your main hand and off hand come back. Start again and pull a mob: your weapons come out in the fight, and the pole goes back on after it." },
     { "fishingLure", "Fishing: the key puts a lure on",
-        "With a lure (Shiny Bauble, Nightcrawlers ...) in your bags and none on the pole: status says \"Press to put on a lure\", the key puts the best one on, then the key casts again. The window shows skill like 120/150 +50 and the lure's minutes left." },
+        "With a lure (Shiny Bauble, Nightcrawlers ...) in your bags and none on the pole: status says \"Press to put on a lure\", the key puts the best one on, then the key casts again. The window shows skill like 120/150 +50, your rank (Apprentice, Journeyman ...) and the lure's minutes left." },
     { "fishingRate", "Fishing: catches per hour",
         "Fish for 5 minutes or more: Catches shows \"N (M an hour)\"." },
     { "windowsOverlap", "Mentor window and Life log don't mix",

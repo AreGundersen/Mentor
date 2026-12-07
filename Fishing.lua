@@ -61,6 +61,8 @@ local LURES = {
 local MAIN_HAND_SLOT, OFF_HAND_SLOT = 16, 17
 local ITEM_CLASS_WEAPON, WEAPON_SUBCLASS_FISHING_POLE = 2, 20
 local SECONDS_PER_HOUR = 3600
+-- Fishing rank by the skill cap it gives.
+local RANK_BY_MAXIMUM_SKILL = { [75] = "Apprentice", [150] = "Journeyman", [225] = "Expert", [300] = "Artisan" }
 
 local fishingModeStartTime = nil        -- GetTime() when fishing mode was turned on
 local weaponsBeforeFishing = nil        -- { [slot] = itemLink } to put back when you stop
@@ -308,6 +310,7 @@ local ROW_DEFINITIONS = {
     { key = "status",    label = "Status" },
     { key = "fishKey",   label = "Key" },
     { key = "skill",     label = "Skill" },
+    { key = "rank",      label = "Rank" },
     { key = "lure",      label = "Lure" },
     { key = "catches",   label = "Catches" },
     { key = "lastCatch", label = "Last catch" },
@@ -337,8 +340,10 @@ local function UpdateDisplay()
     if skillLevel then
         local bonusText = (skillModifier and skillModifier > 0) and string.format(" |cff40ff40+%d|r", skillModifier) or ""
         values.skill:SetText(string.format("%d/%d%s", skillLevel, maximumSkill, bonusText))
+        values.rank:SetText(RANK_BY_MAXIMUM_SKILL[maximumSkill] or "--")
     else
         values.skill:SetText(OFF_TEXT .. "Learn Fishing|r")
+        values.rank:SetText("--")
     end
 
     local lureSecondsLeft = GetLureSecondsLeft()
@@ -346,9 +351,9 @@ local function UpdateDisplay()
     if lureSecondsLeft then
         values.lure:SetText(string.format("%d min left", math.ceil(lureSecondsLeft / 60)))
     elseif bestLureName then
-        values.lure:SetText("|cffffd100None - key puts on " .. bestLureName .. "|r")
+        values.lure:SetText("|cffffd100Key: " .. bestLureName .. "|r")
     else
-        values.lure:SetText(OFF_TEXT .. "None in your bags|r")
+        values.lure:SetText(OFF_TEXT .. "None|r")
     end
 
     -- Catches, and per hour once you have fished a few minutes.
