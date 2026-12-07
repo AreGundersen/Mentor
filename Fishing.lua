@@ -460,6 +460,25 @@ end
 --------------------------------------------------------------------------------
 -- Catches and events
 --------------------------------------------------------------------------------
+-- Counting catches: with auto loot the loot window often never opens, so
+-- LOOT_OPENED alone missed fish. The loot is read at LOOT_READY (always
+-- fires) or LOOT_OPENED, once per loot (until LOOT_CLOSED). It counts as a
+-- catch when the game says it is fishing loot, or when the Fishing channel
+-- ended just before (you clicked the bobber).
+local FISHING_LOOT_SECONDS = 5
+local lastFishingChannelEndTime = 0
+local isCurrentLootCounted = false
+
+local function IsCurrentLootFromFishing()
+    if IsFishingLoot then
+        local callOk, isFishingLoot = pcall(IsFishingLoot)
+        if callOk and isFishingLoot == true then
+            return true
+        end
+    end
+    return GetTime() - lastFishingChannelEndTime <= FISHING_LOOT_SECONDS
+end
+
 local function RecordCatchFromLootWindow()
     local caughtItemNames = {}
     for lootSlotIndex = 1, GetNumLootItems() do
@@ -469,6 +488,7 @@ local function RecordCatchFromLootWindow()
         end
     end
     if #caughtItemNames > 0 then
+        isCurrentLootCounted = true
         sessionCatchCount = sessionCatchCount + 1
         lastCatchText = table.concat(caughtItemNames, ", ")
     end
@@ -479,7 +499,8 @@ local function IsFishingSpell(spellId)
 end
 
 local eventFrame = CreateFrame("Frame")
-for _, eventName in ipairs({ "PLAYER_LOGIN", "LOOT_OPENED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do
+for _, eventName in ipairs({ "PLAYER_LOGIN", "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED",
+    "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do
     pcall(eventFrame.RegisterEvent, eventFrame, eventName)
 end
 if eventFrame.RegisterUnitEvent then
@@ -493,14 +514,19 @@ eventFrame:SetScript("OnEvent", function(_, eventName, ...)
         local _, _, spellId = ...
         if isFishingModeOn and IsFishingSpell(spellId) then
             isBobberOut = eventName == "UNIT_SPELLCAST_CHANNEL_START"
+            if not isBobberOut then
+                lastFishingChannelEndTime = GetTime()
+            end
             ApplyKeyBinding()
             UpdateDisplay()
         end
-    elseif eventName == "LOOT_OPENED" then
-        if isFishingModeOn and IsFishingLoot and IsFishingLoot() then
+    elseif eventName == "LOOT_READY" or eventName == "LOOT_OPENED" then
+        if isFishingModeOn and not isCurrentLootCounted and IsCurrentLootFromFishing() then
             RecordCatchFromLootWindow()
             UpdateDisplay()
         end
+    elseif eventName == "LOOT_CLOSED" then
+        isCurrentLootCounted = false
     elseif eventName == "PLAYER_REGEN_DISABLED" then
         -- Combat: give the key back so it works normally while fighting
         -- (this fires just before the lockdown, so clearing is still allowed),

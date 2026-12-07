@@ -26,18 +26,12 @@ local CHECKLIST_ITEMS = {
         "Open a vendor with your fishing pole in your bags: it is not in the \"Only worth vendoring\" list, and its tooltip says Keep (profession tool) instead of Just vendor it." },
     { "fishingPoleSwap", "Fishing: pole on, weapons back",
         "Start fishing mode with weapons equipped: the pole goes in your hands. Stop: your main hand and off hand come back. Start again and pull a mob: your weapons come out in the fight, and the pole goes back on after it." },
-    { "fishingLure", "Fishing: the key puts a lure on",
-        "With a lure (Shiny Bauble, Nightcrawlers ...) in your bags and none on the pole: status says \"Press to put on a lure\", the key puts the best one on, then the key casts again. The window shows skill like 120/150 +50, your rank (Apprentice, Journeyman ...) and the lure's minutes left." },
     { "smallWindowsStyle", "Small windows in WoW style",
         "One-key fishing, Auto vendor and Level pace: WoW's window frame like the big Mentor windows (no round portrait, no X), title in the title bar with the Mentor logo, rows readable inside, the button at the bottom fits. Drag still works; the fishing window still shrinks when fishing mode is off." },
+    { "fishingCatchCount", "Fishing: every catch counted",
+        "Fish 10 times with auto loot on (fishing mode turns it on): Catches goes up by one for every fish, also when the loot window never shows. Looting a mob is not counted. After 5 minutes: \"N (M an hour)\"." },
     { "fishingCompact", "Fishing window smaller when off",
         "With fishing mode off the window shows only Skill and Rank (and the Start button). Start fishing: all rows come back. Stop: small again." },
-    { "fishingRate", "Fishing: catches per hour",
-        "Fish for 5 minutes or more: Catches shows \"N (M an hour)\"." },
-    { "windowsOverlap", "Mentor window and Life log don't mix",
-        "Open the Mentor window and the Life log on top of each other: one is fully in front. Click the one behind: it comes to the front, whole. Opening one brings it to the front too." },
-    { "damageMeterLifeLog", "Life log: damage and healing",
-        "Fight a few mobs, then open the life log, Combat: Damage done, Damage taken, Most damage in a fight and Highest DPS in a fight (fights over 10 s) have values, and \"Damage by spell\" lists your spells. Healers: healing rows and \"Healing by spell\" too. /reload: the totals don't jump (nothing counted twice). If everything stays empty, turn WoW's damage meter on and try again." },
 }
 
 local STATE_ORDER = { [""] = "ok", ok = "problem", problem = "" }
