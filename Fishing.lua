@@ -350,6 +350,17 @@ local ROW_DEFINITIONS = {
     { key = "skill",     label = "Skill" },
     { key = "rank",      label = "Rank" },
     { key = "lure",      label = "Lure" },
+    -- Switch right in the window: small pools aren't worth a lure. The same
+    -- setting as Settings > Put on a lure and /mentor fish lure.
+    { key = "useLure",   label = "Use lures", toggle = {
+        isOn = IsAutoLureOn,
+        setOn = function(newValue)
+            MentorDB.isFishingLureEnabled = newValue and true or false
+            if not InCombatLockdown() then
+                ApplyKeyBinding()
+            end
+        end,
+        tooltip = "On: with no lure on the pole, the key puts your best lure on first. Off: the key only casts and reels in." } },
     { key = "zoneSkill", label = "Here" },
     { key = "fishIn",    label = "Fish in" },
     { key = "catches",   label = "Catches" },
@@ -405,6 +416,9 @@ local function UpdateDisplay()
         panel:SetShownRows(panel.isCompact and COMPACT_ROW_KEYS or nil)
     end
     local values = panel.values
+    for _, switch in pairs(panel.switches) do
+        switch:Refresh()       -- also after Settings or /mentor fish lure
+    end
     if not isFishingModeOn then
         values.status:SetText(OFF_TEXT .. "Off|r")
     elseif isBobberOut then
