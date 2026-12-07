@@ -5,6 +5,8 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+
+## 1.21.0 - 2026-12-07
 - **Life log - gold graph redesigned:** a dark plot with gold guide and date lines, the line with a soft glow and a fading gold fill under it, the highest and lowest point marked, a tooltip with the time and your gold where you hover, and gold now in big letters with the change (and %), the peak and the change per day.
 - **One-key fishing:** lures can be switched off with the Use lures switch in the fishing window (also Settings > Put on a lure, or `/mentor fish lure`) - not worth one for a small pool with a few fish. The Lure row then says Off and there is no lure warning.
 - **One-key fishing - where to fish:** "Here" says whether your skill (with the lure) is enough for the zone you are in, "Fish in" names zones that fit your skill (all of them when you hover the window).
