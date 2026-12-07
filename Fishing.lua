@@ -71,8 +71,12 @@ local ITEM_CLASS_WEAPON, WEAPON_SUBCLASS_FISHING_POLE = 2, 20
 local SECONDS_PER_HOUR = 3600
 -- Fishing skill (with lure) needed to never lose a fish ("got away") in a
 -- zone, as in the original game: { skill, zones }, lowest first. Zones not
--- listed are not judged. Sources: warcraft.wiki.gg and Blizzard Watch's
--- Classic fishing guide.
+-- listed are not judged. Classic data, which WoW Forever uses (Felwood
+-- 205-300 per wowforeverdb.net and timesaver.gg's Forever fishing guides).
+--
+-- Below that skill you still catch fish: the zone's lowest skill is 95 less
+-- (Felwood: 205), and the share of bites you land is
+--   your skill - lowest skill + 5   (in %; 100 % at the no-get-away skill).
 local ZONE_FISHING_TIERS = {
     { 25,  { "Elwynn Forest", "Dun Morogh", "Tirisfal Glades", "Durotar", "Mulgore", "Teldrassil" } },
     { 75,  { "Westfall", "Loch Modan", "Darkshore", "Silverpine Forest", "The Barrens", "Stormwind City",
@@ -89,6 +93,8 @@ for _, tier in ipairs(ZONE_FISHING_TIERS) do
     end
 end
 local LURE_WARNING_SECONDS = 60
+local GETAWAY_SKILL_RANGE = 95        -- lowest skill = no-get-away skill - 95
+local LANDED_PERCENT_AT_LOWEST = 5
 
 -- Fishing rank by the skill cap it gives.
 local RANK_BY_MAXIMUM_SKILL = { [75] = "Apprentice", [150] = "Journeyman", [225] = "Expert", [300] = "Artisan" }
@@ -462,7 +468,15 @@ local function UpdateDisplay()
     elseif effectiveSkill >= skillNeededHere then
         values.zoneSkill:SetText(string.format("%sOK|r |cffa6a6a6(needs %d)|r", ON_TEXT, skillNeededHere))
     else
-        values.zoneSkill:SetText(string.format("|cffff6060Needs %d|r", skillNeededHere))
+        -- Some fish get away: how many you land, in %. Below the zone's
+        -- lowest skill nothing bites.
+        local lowestSkillHere = skillNeededHere - GETAWAY_SKILL_RANGE
+        local landedPercent = effectiveSkill - lowestSkillHere + LANDED_PERCENT_AT_LOWEST
+        if landedPercent > 0 then
+            values.zoneSkill:SetText(string.format("|cffffd100%d%% landed|r |cffa6a6a6(%d)|r", landedPercent, skillNeededHere))
+        else
+            values.zoneSkill:SetText(string.format("|cffff6060Needs %d|r", lowestSkillHere))
+        end
     end
     -- The first fitting zone, "+N" more in the window's tooltip.
     local suggestedZones = effectiveSkill and GetSuggestedZones(effectiveSkill) or {}

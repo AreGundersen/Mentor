@@ -21,13 +21,9 @@ Mentor.DevChecklist = devChecklist
 
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
-    -- New since the last test round
-    { "goldGraphLook", "Life log: new gold graph",
-        "Life log > Gold graph: dark plot with gold lines, dates under it (times on a short range), the line with glow and a fading fill, green dot + value at the peak and red at the low. Hover: a line and dot follow the mouse with a tooltip (date, time, gold). Top: gold now (big), Change (+%), Peak, Per day. 7 days / 30 days / All still work." },
-    { "levelPaceRested", "Level pace: rested kills and quests",
-        "While rested: Rested shows \"17,356 (44 kills)\" after a few kills. With finished quests in your log, Time and Kills to level are lower; \"Hand in quests\" when the quests are enough." },
-    { "bagsFullReminder", "Reminder: bags almost full",
-        "Fill your bags to 3 free slots: one reminder with the junk value and how many auction house items you carry. It comes again only after you had 8 free." },
+    -- New since 1.21.0
+    { "fishingLandedPercent", "Fishing: Here shows % landed",
+        "In Felwood (or another 300 zone) with skill + lure under 300: Here says \"39% landed (300)\" in yellow (your skill + lure - 205 + 5). At 300 or more: OK (needs 300). In a zone above your reach: Needs <skill> in red." },
 }
 
 local STATE_ORDER = { [""] = "ok", ok = "problem", problem = "" }

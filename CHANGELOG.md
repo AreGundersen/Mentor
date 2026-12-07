@@ -5,6 +5,7 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- Fix: One-key fishing's Here row said "Needs 300" in zones like Felwood even though you catch fish there from 205. It now shows how many of your bites you land ("39% landed (300)"), and "Needs 205" only when nothing can bite.
 
 ## 1.21.0 - 2026-12-07
 ### Fishing Update!
