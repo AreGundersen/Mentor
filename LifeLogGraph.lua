@@ -137,6 +137,7 @@ local function BuildGoldGraph()
         rangeButton:SetText(graphRange.label)
         rangeButton:SetScript("OnClick", function()
             selectedGraphRange = graphRange.key
+            goldGraph.drawingSignature = nil
             lifeLog.RefreshGoldGraph()
         end)
         goldGraph.rangeButtons[graphRange.key] = rangeButton
@@ -309,6 +310,16 @@ function lifeLog.RefreshGoldGraph()
     if not IsSecret(currentMoney) then
         table.insert(points, { time = now, copper = currentMoney })
     end
+    -- The Life log asks for a redraw every second; only redraw when something
+    -- changed (a new point, other gold, another range, or a new minute), so
+    -- the hover line and tooltip stay steady.
+    local lastStoredPoint = characterDB.moneyHistory and characterDB.moneyHistory[#characterDB.moneyHistory]
+    local drawingSignature = table.concat({ selectedGraphRange, #points, lastStoredPoint and lastStoredPoint.copper or 0,
+        IsSecret(currentMoney) and 0 or currentMoney, math.floor(now / 60) }, ":")
+    if drawingSignature == goldGraph.drawingSignature then
+        return
+    end
+    goldGraph.drawingSignature = drawingSignature
     -- Thin out to at most MAX_PLOTTED_POINTS points.
     if #points > MAX_PLOTTED_POINTS then
         local thinnedPoints, step = {}, #points / MAX_PLOTTED_POINTS
@@ -477,5 +488,6 @@ function lifeLog.ToggleGoldGraph()
         goldGraph:SetPoint("TOPLEFT", mainFrame, "TOPRIGHT", 2, 0)
     end
     goldGraph:SetShown(not goldGraph:IsShown())
+    goldGraph.drawingSignature = nil       -- always draw when opened
     lifeLog.RefreshGoldGraph()
 end
