@@ -14,7 +14,8 @@
 -- Built from Are's standalone AutoVendor addon, in the Mentor look.
 --
 --   /mentor vendor on|off   turn it on or off
--- Auto sell and auto repair each have an on/off switch in the window.
+-- Sell junk, repair and selling "vendor it" gear each have a switch in
+-- Settings, under Auto vendor.
 --   /mentor keep <item>     never sell this grey item (shift-click it in)
 --   /mentor unkeep <item>   sell it again
 --   /mentor keeplist        show the keep list
@@ -33,7 +34,7 @@ local LAST_EQUIPMENT_SLOT = 18           -- ranged
 local DURABILITY_WARNING_PERCENT = 25    -- shown in red below this
 local STANDALONE_ADDON_NAME = "AutoVendor"
 
--- Auto sell and auto repair can each be switched off in the window (both on by default).
+-- Sell junk and repair can each be switched off in Settings (both on by default).
 local function IsAutoSellOn() return MentorDB and MentorDB.isAutoSellEnabled ~= false end
 local function IsAutoRepairOn() return MentorDB and MentorDB.isAutoRepairEnabled ~= false end
 
@@ -41,19 +42,9 @@ local ROW_DEFINITIONS = {
     { key = "junkValue",  label = "Junk value" },
     { key = "junkCount",  label = "Junk items" },
     { key = "durability", label = "Lowest durability" },
-    { key = "autoSell",   label = "Auto sell junk", toggle = {
-        isOn = IsAutoSellOn,
-        setOn = function(newValue) MentorDB.isAutoSellEnabled = newValue end,
-        tooltip = "Sell grey items when you open a vendor" } },
-    { key = "autoRepair", label = "Auto repair", toggle = {
-        isOn = IsAutoRepairOn,
-        setOn = function(newValue) MentorDB.isAutoRepairEnabled = newValue end,
-        tooltip = "Repair all your gear when you open a vendor that can repair" } },
-    { key = "sellAdviceItems", label = "Sell \"vendor it\" items", toggle = {
-        isOn = function() return MentorDB and MentorDB.isSellVendorItemsEnabled ~= false end,
-        setOn = function(newValue) MentorDB.isSellVendorItemsEnabled = newValue end,
-        tooltip = "Also sell what Sell advice marks \"Just vendor it\". Mentor lists them and asks first. Needs Sell advice." } },
 }
+-- Sell junk, Repair and Sell "vendor it" gear are switched in Settings,
+-- under Auto vendor (UI.lua).
 
 local autoVendor = {}
 Mentor.AutoVendor = autoVendor

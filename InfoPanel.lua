@@ -88,8 +88,8 @@ local FOOTER_BUTTON_HEIGHT = 20
 -- title in its title bar and the rows in its dark inset. nil when this client
 -- lacks the template; then the caller makes Mentor's own dark box.
 local NATIVE_TITLE_BAR_HEIGHT = 22
-local NATIVE_PANEL_WIDTH = 240
-local NATIVE_SIDE_PADDING = 16      -- inside the frame's border
+local NATIVE_PANEL_WIDTH = 220
+local NATIVE_SIDE_PADDING = 14      -- inside the frame's border
 local NATIVE_BOTTOM_PADDING = 12
 local LABEL_WIDTH = 70              -- room for the row labels; the value gets the rest
 local function CreateNativePanel(frameName)

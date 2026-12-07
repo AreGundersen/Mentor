@@ -89,6 +89,9 @@ local DEFAULT_SETTINGS = {
     isSellAdviceEnabled = false,   -- sell / disenchant advice, needs Auctionator
     isLevelPaceEnabled = false,    -- Level pace window (LevelPace.lua)
     isAutoVendorEnabled = false,   -- sell junk and repair at vendors (AutoVendor.lua)
+    isAutoSellEnabled = true,      -- Auto vendor: sell grey items
+    isAutoRepairEnabled = true,    -- Auto vendor: repair your gear
+    isSellVendorItemsEnabled = true, -- Auto vendor: offer to sell "Just vendor it" gear
     isFishingEnabled = false,      -- One-key fishing window (Fishing.lua)
     isLifeLogEnabled = true,       -- Life log: records everything your character does (LifeLog.lua)
     isManaWarningEnabled = false,  -- Mana warning box and LOW MANA warnings (ManaWarning.lua)
@@ -1027,12 +1030,20 @@ local SETTINGS_SECTIONS = {
         { "isWeaponSkillReminderEnabled", "Weapon skill", "When the skill for your weapon is far below its max" },
         { "isTurnInReminderEnabled",  "Quest turn-ins", "Finished quests you can turn in in the zone you are in" },
     } },
+    { column = 1, title = "Help", rows = {
+        { "areHelpTipsEnabled",       "Help tips",     "What to do when you die; where to log out for rested XP" },
+        { "areMobWarningsEnabled",    "Mob warnings",  "Elites and mobs far above you, in the mob tooltip" },
+        { "isMobKillCountEnabled",    "Kill count",    "How many of a mob you have killed, in its tooltip (Life log)" },
+    } },
     { column = 1, title = "Interface", rows = {
         { "isMinimapButtonShown",     "Minimap button", "Mentor button on the edge of the minimap" },
     } },
     { column = 2, title = "Gold", rows = {
         { "isSellAdviceEnabled",      "Sell advice",   "AH, disenchant or vendor? Needs Auctionator" },
-        { "isAutoVendorEnabled",      "Auto vendor",   "Sell junk and repair at vendors (Shift skips)" },
+        { "isAutoVendorEnabled",      "Auto vendor",   "At vendors: what is switched on below (Shift skips)" },
+        { "isAutoSellEnabled",        "Sell junk",     "Sell grey items", dependsOn = "isAutoVendorEnabled" },
+        { "isAutoRepairEnabled",      "Repair",        "Repair all your gear when the vendor can", dependsOn = "isAutoVendorEnabled" },
+        { "isSellVendorItemsEnabled", "Sell \"vendor it\" gear", "Gear Sell advice marks \"Just vendor it\" - lists it and asks first", dependsOn = "isAutoVendorEnabled" },
         { "areAuctionUpgradesEnabled", "Auction upgrades", "Upgrades among your auction house search results" },
     } },
     { column = 2, title = "Extra tools", rows = {
@@ -1049,11 +1060,6 @@ local SETTINGS_SECTIONS = {
         { "isManaSoundEnabled",       "Sound",         "Play a sound with the warning", dependsOn = "isManaWarningEnabled" },
         { "isManaPartyMessageEnabled", "Tell the group", "A button to say \"Low mana!\" in party / raid", dependsOn = "isManaWarningEnabled" },
         { "isManaCombatOnly",         "Only in combat", "No warnings outside combat", dependsOn = "isManaWarningEnabled" },
-    } },
-    { column = 2, title = "Help", rows = {
-        { "areHelpTipsEnabled",       "Help tips",     "What to do when you die; where to log out for rested XP" },
-        { "areMobWarningsEnabled",    "Mob warnings",  "Elites and mobs far above you, in the mob tooltip" },
-        { "isMobKillCountEnabled",    "Kill count",    "How many of a mob you have killed, in its tooltip (Life log)" },
     } },
 }
 local SETTINGS_ROW_HEIGHT = 34

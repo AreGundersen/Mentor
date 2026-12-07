@@ -5,6 +5,7 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- Auto vendor: Sell junk, Repair and Sell "vendor it" gear are switched in Settings (under Auto vendor) instead of in the small window.
 - Fix: One-key fishing missed catches when auto loot took the fish before the loot window opened, so catches and catches per hour were too low.
 - The small windows (One-key fishing, Auto vendor, Level pace) use WoW's own window frame like Mentor's big windows: title in the title bar with Mentor's logo, rows in the dark inset, a bit wider so values fit, drawn above the action bar art.
 - **One-key fishing:** starting fishing mode equips your fishing pole, and your weapons come back when you stop - and when a fight starts while fishing (the pole goes back on after the fight). With no lure on the pole and one in your bags, the key puts the best lure on first. The window shows your fishing skill with the lure bonus, your fishing rank (Apprentice to Artisan), the lure's time left and catches per hour. While fishing mode is off the window is smaller (only skill and rank).
