@@ -22,6 +22,12 @@
 --   * the window shows your fishing skill (with the lure bonus), the lure's
 --     time left and your catches per hour
 -- While fishing mode is off the window is smaller: only your skill and rank.
+--   * "Here" says whether your skill (with the lure) is high enough for the
+--     zone you are in, "Fish in" names zones that fit your skill
+--   * a chat warning when the lure has a minute left
+--   * hover the window: what you caught this session and what it is worth
+--   * the Life log counts fish caught, and which (LifeLog.lua asks
+--     fishing.HasJustReeledIn, so this also works without fishing mode)
 --
 --   /mentor fish            start / stop fishing mode
 --   /mentor fish key <KEY>  choose the key, e.g. /mentor fish key F or BUTTON3
@@ -62,6 +68,27 @@ local LURES = {
 local MAIN_HAND_SLOT, OFF_HAND_SLOT = 16, 17
 local ITEM_CLASS_WEAPON, WEAPON_SUBCLASS_FISHING_POLE = 2, 20
 local SECONDS_PER_HOUR = 3600
+-- Fishing skill (with lure) needed to never lose a fish ("got away") in a
+-- zone, as in the original game: { skill, zones }, lowest first. Zones not
+-- listed are not judged. Sources: warcraft.wiki.gg and Blizzard Watch's
+-- Classic fishing guide.
+local ZONE_FISHING_TIERS = {
+    { 25,  { "Elwynn Forest", "Dun Morogh", "Tirisfal Glades", "Durotar", "Mulgore", "Teldrassil" } },
+    { 75,  { "Westfall", "Loch Modan", "Darkshore", "Silverpine Forest", "The Barrens", "Stormwind City",
+             "Ironforge", "Darnassus", "Orgrimmar", "Thunder Bluff", "Undercity" } },
+    { 150, { "Wetlands", "Redridge Mountains", "Duskwood", "Ashenvale", "Hillsbrad Foothills", "Stonetalon Mountains" } },
+    { 225, { "Arathi Highlands", "Stranglethorn Vale", "Desolace", "Dustwallow Marsh", "Alterac Mountains", "Swamp of Sorrows" } },
+    { 300, { "Feralas", "The Hinterlands", "Tanaris", "Western Plaguelands", "Azshara", "Felwood", "Un'Goro Crater" } },
+    { 425, { "Winterspring", "Eastern Plaguelands", "Deadwind Pass", "Silithus", "Burning Steppes", "Blasted Lands" } },
+}
+local SKILL_NEEDED_BY_ZONE = {}
+for _, tier in ipairs(ZONE_FISHING_TIERS) do
+    for _, zoneName in ipairs(tier[2]) do
+        SKILL_NEEDED_BY_ZONE[zoneName] = tier[1]
+    end
+end
+local LURE_WARNING_SECONDS = 60
+
 -- Fishing rank by the skill cap it gives.
 local RANK_BY_MAXIMUM_SKILL = { [75] = "Apprentice", [150] = "Journeyman", [225] = "Expert", [300] = "Artisan" }
 
@@ -69,6 +96,9 @@ local fishingModeStartTime = nil        -- GetTime() when fishing mode was turne
 local weaponsBeforeFishing = nil        -- { [slot] = itemLink } to put back when you stop
 local isLureKeyBound = false            -- the key currently puts a lure on
 local isPoleWantedAfterCombat = false   -- weapons were taken out for a fight while fishing
+local caughtThisSession = {}            -- [itemId] = { name, count } (window tooltip)
+local caughtItemOrder = {}              -- item ids in the order first caught
+local hasWarnedAboutLure = false        -- the one-minute lure warning, once per lure
 
 local function IsActive()
     return MentorDB and MentorDB.isFishingEnabled and not Mentor.IsStandaloneAddonLoaded(STANDALONE_ADDON_NAME)
@@ -313,6 +343,8 @@ local ROW_DEFINITIONS = {
     { key = "skill",     label = "Skill" },
     { key = "rank",      label = "Rank" },
     { key = "lure",      label = "Lure" },
+    { key = "zoneSkill", label = "Here" },
+    { key = "fishIn",    label = "Fish in" },
     { key = "catches",   label = "Catches" },
     { key = "lastCatch", label = "Last catch" },
 }
@@ -321,7 +353,41 @@ local panel = Mentor.CreateInfoPanel("MentorFishingFrame", "One-key fishing", RO
 fishing.panel = panel
 
 -- Rows shown while fishing mode is off: a smaller window.
-local COMPACT_ROW_KEYS = { skill = true, rank = true }
+local COMPACT_ROW_KEYS = { skill = true, rank = true, fishIn = true }
+
+-- Skill with the lure (what counts for catching).
+local function GetEffectiveFishingSkill()
+    local skillLevel, _, skillModifier = GetFishingSkill()
+    if not skillLevel then
+        return nil
+    end
+    return skillLevel + ((skillModifier and skillModifier > 0) and skillModifier or 0)
+end
+
+-- Zones whose "no get-away" skill is the highest one you reach: where you
+-- catch everything and still get the best fish for your skill. The other
+-- faction's cities and starting zones are left out.
+local OTHER_FACTION_CITIES = {
+    Alliance = { Orgrimmar = true, ["Thunder Bluff"] = true, Undercity = true, Durotar = true, Mulgore = true, ["Tirisfal Glades"] = true },
+    Horde = { ["Stormwind City"] = true, Ironforge = true, Darnassus = true, ["Elwynn Forest"] = true, ["Dun Morogh"] = true, Teldrassil = true },
+}
+local function GetSuggestedZones(effectiveSkill)
+    local bestTier
+    for _, tier in ipairs(ZONE_FISHING_TIERS) do
+        if tier[1] <= effectiveSkill then
+            bestTier = tier
+        end
+    end
+    bestTier = bestTier or ZONE_FISHING_TIERS[1]
+    local skipZones = OTHER_FACTION_CITIES[UnitFactionGroup and UnitFactionGroup("player") or ""] or {}
+    local zoneNames = {}
+    for _, zoneName in ipairs(bestTier[2]) do
+        if not skipZones[zoneName] then
+            table.insert(zoneNames, zoneName)
+        end
+    end
+    return zoneNames, bestTier[1]
+end
 
 local function UpdateDisplay()
     if not panel:IsShown() then
@@ -362,6 +428,25 @@ local function UpdateDisplay()
         values.lure:SetText("|cffffd100Key: " .. bestLureName .. "|r")
     else
         values.lure:SetText(OFF_TEXT .. "None|r")
+    end
+
+    -- Is your skill enough for this zone, and where your skill fits.
+    local effectiveSkill = GetEffectiveFishingSkill()
+    local zoneName = GetRealZoneText and GetRealZoneText()
+    local skillNeededHere = zoneName and SKILL_NEEDED_BY_ZONE[zoneName]
+    if not (effectiveSkill and skillNeededHere) then
+        values.zoneSkill:SetText("--")
+    elseif effectiveSkill >= skillNeededHere then
+        values.zoneSkill:SetText(string.format("%sOK|r |cffa6a6a6(needs %d)|r", ON_TEXT, skillNeededHere))
+    else
+        values.zoneSkill:SetText(string.format("|cffff6060Needs %d|r", skillNeededHere))
+    end
+    -- The first fitting zone, "+N" more in the window's tooltip.
+    local suggestedZones = effectiveSkill and GetSuggestedZones(effectiveSkill) or {}
+    if #suggestedZones > 0 then
+        values.fishIn:SetText(suggestedZones[1] .. (#suggestedZones > 1 and string.format(" |cffa6a6a6+%d|r", #suggestedZones - 1) or ""))
+    else
+        values.fishIn:SetText("--")
     end
 
     -- Catches, and per hour once you have fished a few minutes.
@@ -450,6 +535,8 @@ function fishing.HandleCommand(argument)
         Mentor.Print("Fishing key: " .. MentorDB.fishingKey)
     elseif subCommand == "reset" then
         sessionCatchCount, lastCatchText = 0, "--"
+        wipe(caughtThisSession)
+        wipe(caughtItemOrder)
         UpdateDisplay()
         Mentor.Print("Catch counter reset.")
     else
@@ -469,6 +556,12 @@ local FISHING_LOOT_SECONDS = 5
 local lastFishingChannelEndTime = 0
 local isCurrentLootCounted = false
 
+-- True for a few seconds after a Fishing channel ended (you reeled in), in
+-- or out of fishing mode: the loot that comes now is a catch.
+function fishing.HasJustReeledIn()
+    return GetTime() - lastFishingChannelEndTime <= FISHING_LOOT_SECONDS
+end
+
 local function IsCurrentLootFromFishing()
     if IsFishingLoot then
         local callOk, isFishingLoot = pcall(IsFishingLoot)
@@ -484,13 +577,88 @@ local function RecordCatchFromLootWindow()
     for lootSlotIndex = 1, GetNumLootItems() do
         local _, itemName, itemQuantity = GetLootSlotInfo(lootSlotIndex)
         if itemName then
-            table.insert(caughtItemNames, (itemQuantity and itemQuantity > 1) and (itemName .. " x" .. itemQuantity) or itemName)
+            itemQuantity = (type(itemQuantity) == "number" and itemQuantity > 0) and itemQuantity or 1
+            table.insert(caughtItemNames, itemQuantity > 1 and (itemName .. " x" .. itemQuantity) or itemName)
+            local itemLink = GetLootSlotLink and GetLootSlotLink(lootSlotIndex)
+            local itemId = itemLink and tonumber(itemLink:match("item:(%d+)"))
+            if itemId then
+                if not caughtThisSession[itemId] then
+                    caughtThisSession[itemId] = { name = itemName, count = 0 }
+                    table.insert(caughtItemOrder, itemId)
+                end
+                caughtThisSession[itemId].count = caughtThisSession[itemId].count + itemQuantity
+            end
         end
     end
     if #caughtItemNames > 0 then
         isCurrentLootCounted = true
         sessionCatchCount = sessionCatchCount + 1
         lastCatchText = table.concat(caughtItemNames, ", ")
+    end
+end
+
+-- What one caught item is worth: market price, a price you saw on the
+-- auction house, or the vendor price.
+local function GetCatchValue(itemId)
+    local marketPrice = Mentor.MarketPrices and Mentor.MarketPrices.GetPrice(itemId)
+    if marketPrice then
+        return marketPrice
+    end
+    local rememberedPrice = Mentor.AuctionUpgrades and Mentor.AuctionUpgrades.GetRememberedPrice(itemId)
+    if rememberedPrice then
+        return rememberedPrice
+    end
+    local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    return getInfo and select(11, getInfo(itemId)) or 0
+end
+
+-- Hovering the window: what you caught this session and what it is worth.
+panel:EnableMouse(true)
+panel:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local effectiveSkill = GetEffectiveFishingSkill()
+    if effectiveSkill then
+        local suggestedZones, tierSkill = GetSuggestedZones(effectiveSkill)
+        GameTooltip:AddLine(string.format("Fish in (no fish get away from skill %d)", tierSkill), 1, 0.82, 0)
+        GameTooltip:AddLine(table.concat(suggestedZones, ", "), 1, 1, 1, true)
+        GameTooltip:AddLine(" ")
+    end
+    GameTooltip:AddLine("Caught this session", 1, 0.82, 0)
+    if #caughtItemOrder == 0 then
+        GameTooltip:AddLine("Nothing yet.", 0.65, 0.65, 0.65)
+    end
+    local FormatMoney = Mentor.FormatMoneyWithIcons or function(copper) return tostring(copper) end
+    local totalValue = 0
+    for _, itemId in ipairs(caughtItemOrder) do
+        local caughtItem = caughtThisSession[itemId]
+        local itemValue = (GetCatchValue(itemId) or 0) * caughtItem.count
+        totalValue = totalValue + itemValue
+        GameTooltip:AddDoubleLine(caughtItem.name .. " x" .. caughtItem.count, itemValue > 0 and FormatMoney(itemValue) or "--",
+            1, 1, 1, 1, 1, 1)
+    end
+    if totalValue > 0 then
+        GameTooltip:AddDoubleLine("Worth in all", FormatMoney(totalValue), 1, 0.82, 0, 1, 1, 1)
+        GameTooltip:AddLine("Auction house prices you have seen, else the vendor price.", 0.65, 0.65, 0.65, true)
+    end
+    GameTooltip:Show()
+end)
+panel:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+-- A chat warning when the lure has a minute left (once per lure).
+local function CheckLureWarning()
+    local lureSecondsLeft = GetLureSecondsLeft()
+    if not (isFishingModeOn and lureSecondsLeft) then
+        hasWarnedAboutLure = false
+        return
+    end
+    if lureSecondsLeft > LURE_WARNING_SECONDS then
+        hasWarnedAboutLure = false
+    elseif not hasWarnedAboutLure then
+        hasWarnedAboutLure = true
+        Mentor.Print("Your lure runs out in under a minute - the key puts a new one on when it is gone.")
+        if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then
+            PlaySound(SOUNDKIT.RAID_WARNING)
+        end
     end
 end
 
@@ -512,11 +680,11 @@ eventFrame:SetScript("OnEvent", function(_, eventName, ...)
         fishing.UpdateVisibility()
     elseif eventName == "UNIT_SPELLCAST_CHANNEL_START" or eventName == "UNIT_SPELLCAST_CHANNEL_STOP" then
         local _, _, spellId = ...
+        if eventName == "UNIT_SPELLCAST_CHANNEL_STOP" and IsFishingSpell(spellId) then
+            lastFishingChannelEndTime = GetTime()
+        end
         if isFishingModeOn and IsFishingSpell(spellId) then
             isBobberOut = eventName == "UNIT_SPELLCAST_CHANNEL_START"
-            if not isBobberOut then
-                lastFishingChannelEndTime = GetTime()
-            end
             ApplyKeyBinding()
             UpdateDisplay()
         end
@@ -569,6 +737,7 @@ eventFrame:SetScript("OnUpdate", function(_, elapsedSeconds)
             if IsLureBindingOutdated() then
                 ApplyKeyBinding()
             end
+            CheckLureWarning()
             UpdateDisplay()
         end
     end

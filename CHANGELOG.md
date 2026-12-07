@@ -5,6 +5,12 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- **One-key fishing - where to fish:** "Here" says whether your skill (with the lure) is enough for the zone you are in, "Fish in" names zones that fit your skill (all of them when you hover the window).
+- **One-key fishing - lure warning:** a chat message and sound when the lure has under a minute left.
+- **One-key fishing - this session's catch:** hover the window for what you caught and what it is worth (auction house prices you have seen, else vendor prices).
+- **Life log - fish:** fish caught is counted also with auto loot (it missed fish before), and a new "Fish caught" list shows which fish.
+- **Level pace:** Rested shows how many kills it lasts, and Time / Kills to level count the quests you can already hand in ("Hand in quests" when that is enough).
+- **Bags almost full reminder:** at 3 free slots or fewer, with the junk value and the number of auction house items you carry.
 - Level pace: XP without the percentage (it is on To level) and Quests done as "33,450 (11)", so the rows fit the narrower window.
 - Auto vendor: Sell junk, Repair and Sell "vendor it" gear are switched in Settings (under Auto vendor) instead of in the small window.
 - Fix: One-key fishing missed catches when auto loot took the fish before the loot window opened, so catches and catches per hour were too low.

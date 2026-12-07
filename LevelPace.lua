@@ -43,6 +43,7 @@ local sessionGainedXP = 0
 local lastKnownXP = 0
 local lastKnownMaxXP = 0
 local recentKillXPValues = {}
+local recentBaseKillXPValues = {}      -- the same kills without rested bonus
 
 --------------------------------------------------------------------------------
 -- Formatting
@@ -106,6 +107,7 @@ function levelPace.ResetSession()
     lastKnownXP = UnitXP("player") or 0
     lastKnownMaxXP = UnitXPMax("player") or 0
     wipe(recentKillXPValues)
+    wipe(recentBaseKillXPValues)
 end
 
 -- Adds the XP gained since the last update, also across a level-up.
@@ -124,11 +126,28 @@ local function TrackXPGain()
     lastKnownXP, lastKnownMaxXP = currentXP, currentMaxXP
 end
 
-local function RecordKillXP(experienceFromKill)
+-- restedBonusXP: the "(+N exp Rested bonus)" part of the kill, or 0. A kill
+-- uses up its XP without the bonus from your rested XP.
+local function RecordKillXP(experienceFromKill, restedBonusXP)
     table.insert(recentKillXPValues, experienceFromKill)
+    table.insert(recentBaseKillXPValues, experienceFromKill - (restedBonusXP or 0))
     if #recentKillXPValues > KILL_HISTORY_SIZE then
         table.remove(recentKillXPValues, 1)
+        table.remove(recentBaseKillXPValues, 1)
     end
+end
+
+-- Average XP of a kill without rested bonus: what one kill takes from your
+-- rested XP.
+local function GetAverageBaseKillXP()
+    if #recentBaseKillXPValues == 0 then
+        return nil
+    end
+    local totalBaseXP = 0
+    for _, baseXP in ipairs(recentBaseKillXPValues) do
+        totalBaseXP = totalBaseXP + baseXP
+    end
+    return totalBaseXP / #recentBaseKillXPValues
 end
 
 local function GetAverageKillXP()
@@ -232,18 +251,32 @@ local function UpdateDisplay()
     -- No percentage here (it is on "To level"), so the row fits the small window.
     values.currentXP:SetText(string.format("%s / %s", FormatNumber(currentXP), FormatNumber(maxXP)))
     values.remainingXP:SetText(string.format("%s |cffa6a6a6(%.1f%%)|r", FormatNumber(remainingXP), 100 - percentDone))
-    values.restedXP:SetText(restedXP > 0 and ("|cff66ccff" .. FormatNumber(restedXP) .. "|r") or "None")
     values.questXP:SetText(FormatFinishedQuestXP(remainingXP))
 
-    -- XP per hour over everything gained since the session started.
+    -- Rested: how many kills it lasts (a kill uses its XP without the bonus).
+    local averageKillXP = GetAverageKillXP()
+    local averageBaseKillXP = GetAverageBaseKillXP()
+    if restedXP > 0 and averageBaseKillXP and averageBaseKillXP > 0 then
+        local restedKills = math.ceil(restedXP / averageBaseKillXP)
+        values.restedXP:SetText(string.format("|cff66ccff%s|r |cffa6a6a6(%d kills)|r", FormatNumber(restedXP), restedKills))
+    else
+        values.restedXP:SetText(restedXP > 0 and ("|cff66ccff" .. FormatNumber(restedXP) .. "|r") or "None")
+    end
+
+    -- Time and kills to level count the quests you can already hand in:
+    -- that XP is yours as soon as you turn them in.
+    local remainingAfterQuests = math.max(0, remainingXP - finishedQuestXP)
     local xpPerHour = elapsedSeconds > 0 and (sessionGainedXP / elapsedSeconds * 3600) or 0
     values.xpPerHour:SetText(xpPerHour > 0 and FormatNumber(xpPerHour) or "--")
-    values.timeToLevel:SetText(xpPerHour > 0 and FormatDuration(remainingXP / xpPerHour * 3600) or "--")
-
-    local averageKillXP = GetAverageKillXP()
+    if remainingAfterQuests == 0 then
+        values.timeToLevel:SetText("|cff33ff33Hand in quests|r")
+        values.killsToLevel:SetText("0")
+        return
+    end
+    values.timeToLevel:SetText(xpPerHour > 0 and FormatDuration(remainingAfterQuests / xpPerHour * 3600) or "--")
     if averageKillXP and averageKillXP > 0 then
         values.killsToLevel:SetText(string.format("%d |cffa6a6a6(~%s each)|r",
-            math.ceil(remainingXP / averageKillXP), FormatNumber(averageKillXP)))
+            math.ceil(remainingAfterQuests / averageKillXP), FormatNumber(averageKillXP)))
     else
         values.killsToLevel:SetText("--")
     end
@@ -293,7 +326,10 @@ eventFrame:SetScript("OnEvent", function(_, eventName, ...)
         local chatMessage = ...
         local experienceFromKill = KILL_XP_PATTERN and chatMessage and tonumber(chatMessage:match(KILL_XP_PATTERN))
         if experienceFromKill then
-            RecordKillXP(experienceFromKill)
+            -- "(+120 exp Rested bonus)" in the same message (English client;
+            -- elsewhere the bonus stays 0 and the estimate is a bit low).
+            local restedBonusXP = tonumber(chatMessage:match("%+(%d+) exp Rested")) or 0
+            RecordKillXP(experienceFromKill, restedBonusXP)
             UpdateDisplay()
         end
     end

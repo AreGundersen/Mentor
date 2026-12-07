@@ -9,7 +9,8 @@
 --                 and an unhappy pet - checked when you leave a town/inn
 --   * Repair      your gear is almost broken
 --   * Profession  a profession is stuck at its cap: learn the next rank
---   * Bags        an empty bag slot, or small bags you could replace
+--   * Bags        an empty bag slot, or small bags you could replace; bags
+--                 almost full, with the junk and auction items you carry
 -- Reminders show in a small box (with an X to dismiss each): under the
 -- Mentor window while it is open, on its own (movable) while it is closed. Every reminder is
 -- shown once, and again only when the situation changes.
@@ -534,10 +535,80 @@ local function GetBagSlotCountCompat(bagIndex)
     return GetContainerNumSlots and GetContainerNumSlots(bagIndex) or 0
 end
 
+-- Bags almost full: what you could get rid of. Junk (Auto vendor's count)
+-- and things Sell advice says to put on the auction house.
+local BACKPACK_INDEX = 0             -- the backpack, then bags 1-4
+local BAGS_FULL_FREE_SLOTS = 3       -- remind at this many free slots or fewer
+local BAGS_ROOMY_FREE_SLOTS = 8      -- remind again only after you had this many free
+
+local function GetFreeBagSlots()
+    local freeSlots = 0
+    for bagIndex = BACKPACK_INDEX, LAST_BAG_SLOT do
+        local getFreeSlots = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
+        if getFreeSlots then
+            local bagFreeSlots, bagFamily = getFreeSlots(bagIndex)
+            -- Only normal bags (family 0): a quiver or herb bag can't take loot.
+            if bagFreeSlots and (bagFamily == nil or bagFamily == 0) then
+                freeSlots = freeSlots + bagFreeSlots
+            end
+        end
+    end
+    return freeSlots
+end
+
+local function CountAuctionItems()
+    local sellAdvice = Mentor.SellAdvice
+    if not (sellAdvice and sellAdvice.IsEnabled and sellAdvice.IsEnabled() and C_Container) then
+        return 0
+    end
+    local auctionItemCount = 0
+    for bagIndex = BACKPACK_INDEX, LAST_BAG_SLOT do
+        for slotIndex = 1, GetBagSlotCountCompat(bagIndex) do
+            local slotInfo = C_Container.GetContainerItemInfo(bagIndex, slotIndex)
+            if slotInfo and slotInfo.hyperlink then
+                local callOk, itemAdvice = pcall(sellAdvice.Evaluate, slotInfo.hyperlink, slotInfo.isBound)
+                if callOk and itemAdvice and itemAdvice.action == "auction" then
+                    auctionItemCount = auctionItemCount + 1
+                end
+            end
+        end
+    end
+    return auctionItemCount
+end
+
+local function CheckBagsFull()
+    local freeSlots = GetFreeBagSlots()
+    if freeSlots >= BAGS_ROOMY_FREE_SLOTS then
+        ForgetReminder("bagsFull")
+        return
+    end
+    if freeSlots > BAGS_FULL_FREE_SLOTS or saidReminders.bagsFull then
+        return       -- roomy enough, or already said (counting items costs a bit)
+    end
+    local tipParts = {}
+    local autoVendor = Mentor.AutoVendor
+    if autoVendor and autoVendor.GetJunkValueAndCount then
+        local junkValue, junkCount = autoVendor.GetJunkValueAndCount()
+        if junkCount > 0 then
+            table.insert(tipParts, string.format("%d junk item%s worth %s to sell at a vendor", junkCount, junkCount == 1 and "" or "s",
+                Mentor.FormatMoneyWithIcons and Mentor.FormatMoneyWithIcons(junkValue) or tostring(junkValue)))
+        end
+    end
+    local auctionItemCount = CountAuctionItems()
+    if auctionItemCount > 0 then
+        table.insert(tipParts, string.format("%d item%s for the auction house (or mail them to an alt)", auctionItemCount,
+            auctionItemCount == 1 and "" or "s"))
+    end
+    local tipText = #tipParts > 0 and (" You carry " .. table.concat(tipParts, " and ") .. ".") or ""
+    Remind("bagsFull", string.format("Your bags are almost full (%d free slot%s) - make room before you head out again.%s",
+        freeSlots, freeSlots == 1 and "" or "s", tipText))
+end
+
 function reminders.CheckBags()
     if not IsOn("areBagRemindersEnabled") then
         return
     end
+    pcall(CheckBagsFull)
     local emptyBagSlots, smallestBagSlots = 0, nil
     for bagIndex = FIRST_BAG_SLOT, LAST_BAG_SLOT do
         local slotCount = GetBagSlotCountCompat(bagIndex)

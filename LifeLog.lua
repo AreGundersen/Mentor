@@ -1829,6 +1829,7 @@ local function RefreshWindow()
         { title = "Damage by spell",      source = characterDB.damageBySpell,      format = "number", needsCombatLog = true, orDamageMeter = true },
         { title = "Healing by spell",     source = characterDB.healingBySpell,     format = "number", needsCombatLog = true, orDamageMeter = true },
         { title = "Most crafted",         source = characterDB.craftedByItem,      format = "number" },
+        { title = "Fish caught",          source = characterDB.fishByName,         format = "number" },
         { title = "Most used consumables",source = characterDB.consumablesByItem,  format = "number" },
         { title = "Favorite emotes",      source = characterDB.emotesByName,       format = "number" },
         { title = "Most grouped with",    source = characterDB.playersGroupedWith, format = "number" },
@@ -2132,6 +2133,7 @@ local function InitializeDatabase()
     characterDB.spellsByName        = characterDB.spellsByName or {}
     characterDB.damageBySpell       = characterDB.damageBySpell or {}
     characterDB.healingBySpell      = characterDB.healingBySpell or {}
+    characterDB.fishByName          = characterDB.fishByName or {}
     characterDB.craftedByItem       = characterDB.craftedByItem or {}
     characterDB.consumablesByItem   = characterDB.consumablesByItem or {}
     characterDB.emotesByName        = characterDB.emotesByName or {}
@@ -2329,6 +2331,37 @@ lifeLog.ReadDamageMeter = ReadDamageMeter   -- for tests
 end
 
 --------------------------------------------------------------------------------
+-- Fish caught: once per loot (LOOT_READY and LOOT_OPENED both come), when
+-- the game calls it fishing loot or you reeled in just before (Fishing.lua).
+-- Also which fish, for the "Fish caught" list.
+--------------------------------------------------------------------------------
+function lifeLog.RecordFishingLoot()
+    if lifeLog.isFishingLootCounted or not characterDB then
+        return
+    end
+    local isFishingLoot = false
+    if IsFishingLoot then
+        local callOk, gameSaysFishing = pcall(IsFishingLoot)
+        isFishingLoot = callOk and gameSaysFishing == true
+    end
+    if not isFishingLoot and Mentor.Fishing and Mentor.Fishing.HasJustReeledIn then
+        isFishingLoot = Mentor.Fishing.HasJustReeledIn()
+    end
+    if not isFishingLoot or (GetNumLootItems and GetNumLootItems() or 0) == 0 then
+        return
+    end
+    lifeLog.isFishingLootCounted = true
+    AddStat("fishCaught")
+    for lootSlotIndex = 1, GetNumLootItems() do
+        local _, itemName, itemQuantity = GetLootSlotInfo(lootSlotIndex)
+        if type(itemName) == "string" and not IsSecret(itemName) then
+            local quantity = (type(itemQuantity) == "number" and itemQuantity > 0) and itemQuantity or 1
+            IncrementNamedCounter(characterDB.fishByName, itemName, quantity)
+        end
+    end
+end
+
+--------------------------------------------------------------------------------
 -- Event handling
 --------------------------------------------------------------------------------
 local eventFrame = CreateFrame("Frame")
@@ -2351,11 +2384,14 @@ local EVENT_HANDLERS = {
     PLAYER_MONEY = { "Money", HandleMoneyChange },
     LOOT_OPENED  = { "Loot window", function()
         isLootWindowOpen = true
-        if IsFishingLoot and IsFishingLoot() then
-            AddStat("fishCaught")
-        end
+        lifeLog.RecordFishingLoot()
     end },
-    LOOT_CLOSED     = { "Loot window", function() isLootWindowOpen = false end },
+    -- With auto loot the window often never opens; LOOT_READY always fires.
+    LOOT_READY   = { "Loot window", function() lifeLog.RecordFishingLoot() end },
+    LOOT_CLOSED     = { "Loot window", function()
+        isLootWindowOpen = false
+        lifeLog.isFishingLootCounted = false
+    end },
     MERCHANT_SHOW   = { "Money", function()
         isMerchantOpen = true
         lastKnownRepairCost = (GetRepairAllCost and GetRepairAllCost()) or 0

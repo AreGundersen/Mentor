@@ -22,6 +22,18 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since the last test round
+    { "fishingZones", "Fishing: Here and Fish in",
+        "In a zone like Wetlands (150) the Here row says OK (needs 150) or Needs 150 in red; Fish in names a zone for your skill with +N; hover the window for all of them. Unknown zones show --." },
+    { "fishingLureWarning", "Fishing: lure warning",
+        "With a lure on and fishing mode on: when it has under a minute left, a chat line and a sound (once per lure)." },
+    { "fishingSessionCatch", "Fishing: what you caught",
+        "Hover the fishing window: a list of this session's catches with counts and value, and a total. /mentor fish reset empties it." },
+    { "lifeLogFish", "Life log: fish caught",
+        "Fish 5 times (also without fishing mode): Life log > Loot > Fish caught goes up by 5, and the \"Fish caught\" list shows which fish. Looting a mob doesn't count." },
+    { "levelPaceRested", "Level pace: rested kills and quests",
+        "While rested: Rested shows \"17,356 (44 kills)\" after a few kills. With finished quests in your log, Time and Kills to level are lower; \"Hand in quests\" when the quests are enough." },
+    { "bagsFullReminder", "Reminder: bags almost full",
+        "Fill your bags to 3 free slots: one reminder with the junk value and how many auction house items you carry. It comes again only after you had 8 free." },
     { "smallWindowsNoMixing", "Small windows don't mix",
         "Drag One-key fishing over Level pace: one is fully in front, nothing from the window behind shows through. Click the one behind: it comes to the front, whole." },
     { "autoVendorFrame", "Auto vendor window frame",
