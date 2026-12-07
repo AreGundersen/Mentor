@@ -5,6 +5,7 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- **One-key fishing:** lures can be switched off (Settings > Put on a lure, or `/mentor fish lure`) - not worth one for a small pool with a few fish. The Lure row then says Off and there is no lure warning.
 - **One-key fishing - where to fish:** "Here" says whether your skill (with the lure) is enough for the zone you are in, "Fish in" names zones that fit your skill (all of them when you hover the window).
 - **One-key fishing - lure warning:** a chat message and sound when the lure has under a minute left.
 - **One-key fishing - this session's catch:** hover the window for what you caught and what it is worth (auction house prices you have seen, else vendor prices).

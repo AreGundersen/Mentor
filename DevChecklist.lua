@@ -22,6 +22,8 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since the last test round
+    { "fishingLureSwitch", "Fishing: lures on / off",
+        "Settings > Extra tools > Put on a lure (under One-key fishing): off -> the Lure row says Off, the key casts even with no lure on the pole, no lure warning. /mentor fish lure switches it back on (and the key puts a lure on again)." },
     { "fishingZones", "Fishing: Here and Fish in",
         "In a zone like Wetlands (150) the Here row says OK (needs 150) or Needs 150 in red; Fish in names a zone for your skill with +N; hover the window for all of them. Unknown zones show --." },
     { "fishingLureWarning", "Fishing: lure warning",

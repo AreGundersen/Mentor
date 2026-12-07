@@ -93,6 +93,7 @@ local DEFAULT_SETTINGS = {
     isAutoRepairEnabled = true,    -- Auto vendor: repair your gear
     isSellVendorItemsEnabled = true, -- Auto vendor: offer to sell "Just vendor it" gear
     isFishingEnabled = false,      -- One-key fishing window (Fishing.lua)
+    isFishingLureEnabled = true,   -- One-key fishing: the key puts a lure on first
     isLifeLogEnabled = true,       -- Life log: records everything your character does (LifeLog.lua)
     isManaWarningEnabled = false,  -- Mana warning box and LOW MANA warnings (ManaWarning.lua)
     isManaSoundEnabled = true,
@@ -1049,6 +1050,7 @@ local SETTINGS_SECTIONS = {
     { column = 2, title = "Extra tools", rows = {
         { "isLevelPaceEnabled",       "Level pace",    "XP / hour, time and kills to level" },
         { "isFishingEnabled",         "One-key fishing", "One key casts Fishing and reels in" },
+        { "isFishingLureEnabled",     "Put on a lure", "No lure on the pole: the key puts your best lure on first (/mentor fish lure)", dependsOn = "isFishingEnabled" },
         { "isLifeLogEnabled",         "Life log",      "Your character's story (/mentor log)" },
         { "isProfessionLevelingShown", "Profession leveling", "What to craft to level up, recipes and trainers" },
         { "areCraftableUpgradesEnabled", "Craftable upgrades", "Recipes you know that make you an upgrade" },

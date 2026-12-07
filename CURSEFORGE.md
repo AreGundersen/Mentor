@@ -46,7 +46,7 @@ Life log is on (its window stays closed until you click "Life log" in the Mentor
 - **Auto vendor** (`/mentor vendor on`) - sells your grey items and repairs your gear when you open a vendor (hold Shift to skip once). A small window shows the value of your junk and your lowest durability. `/mentor keep <item>` keeps a grey item from being sold. Sell junk, Repair and selling "Just vendor it" gear each have their own switch in Settings. Fishing poles and other profession tools are never sold.
 - **Life log** (the "Life log" button, or `/mentor log`) - your character's story: kills, deaths, gold, loot, fish caught, crafting, professions, consumables, reputation, travel, groups and more, plus damage, healing, interrupts and your best fights (from WoW's damage meter), for the session, this character and all your characters, and a graph of your gold over time. Coming from the LifeLog addon? Keep it installed for one login: Mentor copies all your LifeLog data (LifeLog itself is not changed), then you can disable LifeLog.
 - **Mana warning** (`/mentor mana on`) - a small box with your mana and a big LOW MANA / OUT OF MANA warning with a sound, and optionally a message to your group. Set the levels with `/mentor mana low 30` and `/mentor mana critical 10`.
-- **One-key fishing** (`/mentor fishing on`) - press one key to cast Fishing and the same key to reel in. Starting equips your fishing pole (your weapons come back when you stop, or when a fight starts), and with no lure on the pole the key puts your best lure on first. The window shows your skill with the lure bonus, your rank, the lure's time left, whether your skill is enough for the zone you are in and where to fish instead, and catches per hour; hover it for what you caught and what it is worth. Auto loot is on and the sound is turned up while you fish, and your settings come back when you stop.
+- **One-key fishing** (`/mentor fishing on`) - press one key to cast Fishing and the same key to reel in. Starting equips your fishing pole (your weapons come back when you stop, or when a fight starts), and with no lure on the pole the key puts your best lure on first (switch that off in Settings or with `/mentor fish lure`). The window shows your skill with the lure bonus, your rank, the lure's time left, whether your skill is enough for the zone you are in and where to fish instead, and catches per hour; hover it for what you caught and what it is worth. Auto loot is on and the sound is turned up while you fish, and your settings come back when you stop.
 
 ## Professions
 - Next to the profession window: **which of your recipes make you an upgrade**.
@@ -74,7 +74,7 @@ Everything can be turned on or off in the Settings window (`/mentor settings`), 
 - `/mentor vendor on|off` - Auto vendor
 - `/mentor log` - Life log window (`/mentor lifelog off` turns it off)
 - `/mentor mana on|off|low|critical` - Mana warning
-- `/mentor fishing on|off` - One-key fishing window; `/mentor fish` starts / stops fishing, `/mentor fish key <KEY>` picks the key
+- `/mentor fishing on|off` - One-key fishing window; `/mentor fish` starts / stops fishing, `/mentor fish key <KEY>` picks the key, `/mentor fish lure` switches lures on / off
 - `/mentor journey` - zones, dungeons and professions for your level
 - `/mentor weapons` - weapon skills and weapon masters
 - `/mentor rep` - your factions and what they give you

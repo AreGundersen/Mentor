@@ -31,6 +31,7 @@
 --
 --   /mentor fish            start / stop fishing mode
 --   /mentor fish key <KEY>  choose the key, e.g. /mentor fish key F or BUTTON3
+--   /mentor fish lure [on|off]  whether the key puts a lure on (also in Settings)
 --   /mentor fish reset      reset the catch counter
 --------------------------------------------------------------------------------
 
@@ -249,6 +250,12 @@ local function GetLureSecondsLeft()
     return nil
 end
 
+-- Lures can be switched off (Settings or /mentor fish lure): not worth one
+-- for a small pool with a few fish.
+local function IsAutoLureOn()
+    return not (MentorDB and MentorDB.isFishingLureEnabled == false)
+end
+
 -- The best lure in your bags: item id, name, skill bonus (or nil).
 local function FindBestLure()
     local carriedItemIds = {}
@@ -316,7 +323,7 @@ local function ApplyKeyBinding()
     end
     -- No lure on the pole and one in your bags: this press puts it on.
     local _, lureName = FindBestLure()
-    if lureName and IsPoleEquipped() and not GetLureSecondsLeft() then
+    if IsAutoLureOn() and lureName and IsPoleEquipped() and not GetLureSecondsLeft() then
         applyLureButton:SetAttribute("macrotext", "/use " .. lureName .. "\n/use " .. MAIN_HAND_SLOT)
         SetOverrideBindingClick(bindingOwnerFrame, true, GetFishingKey(), applyLureButton:GetName(), "LeftButton")
         isLureKeyBound = true
@@ -330,7 +337,7 @@ local function IsLureBindingOutdated()
     if not isFishingModeOn or isBobberOut then
         return false
     end
-    local wantsLureKey = FindBestLure() ~= nil and IsPoleEquipped() and not GetLureSecondsLeft()
+    local wantsLureKey = IsAutoLureOn() and FindBestLure() ~= nil and IsPoleEquipped() and not GetLureSecondsLeft()
     return wantsLureKey ~= isLureKeyBound
 end
 
@@ -424,6 +431,8 @@ local function UpdateDisplay()
     local _, bestLureName = FindBestLure()
     if lureSecondsLeft then
         values.lure:SetText(string.format("%d min left", math.ceil(lureSecondsLeft / 60)))
+    elseif not IsAutoLureOn() then
+        values.lure:SetText(OFF_TEXT .. "Off|r")
     elseif bestLureName then
         values.lure:SetText("|cffffd100Key: " .. bestLureName .. "|r")
     else
@@ -533,6 +542,16 @@ function fishing.HandleCommand(argument)
         ApplyKeyBinding()
         UpdateDisplay()
         Mentor.Print("Fishing key: " .. MentorDB.fishingKey)
+    elseif subCommand == "lure" then
+        -- /mentor fish lure [on|off]: without on/off it switches.
+        local wantsLure = value:lower() == "on" or (value == "" and not IsAutoLureOn())
+        MentorDB.isFishingLureEnabled = wantsLure
+        if not InCombatLockdown() then
+            ApplyKeyBinding()
+        end
+        UpdateDisplay()
+        Mentor.Print(wantsLure and "Lures on: the key puts your best lure on when the pole has none."
+            or "Lures off: the key only casts and reels in.")
     elseif subCommand == "reset" then
         sessionCatchCount, lastCatchText = 0, "--"
         wipe(caughtThisSession)
@@ -540,7 +559,7 @@ function fishing.HandleCommand(argument)
         UpdateDisplay()
         Mentor.Print("Catch counter reset.")
     else
-        Mentor.Print("Usage: /mentor fish | fish key <KEY> | fish reset")
+        Mentor.Print("Usage: /mentor fish | fish key <KEY> | fish lure [on|off] | fish reset")
     end
 end
 
@@ -647,7 +666,7 @@ panel:SetScript("OnLeave", function() GameTooltip:Hide() end)
 -- A chat warning when the lure has a minute left (once per lure).
 local function CheckLureWarning()
     local lureSecondsLeft = GetLureSecondsLeft()
-    if not (isFishingModeOn and lureSecondsLeft) then
+    if not (isFishingModeOn and lureSecondsLeft and IsAutoLureOn()) then
         hasWarnedAboutLure = false
         return
     end
