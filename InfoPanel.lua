@@ -109,6 +109,7 @@ function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, d
     -- Rows: label on the left, value on the right.
     panel.values = {}
     panel.switches = {}
+    panel.rowParts = {}       -- { key, label, value or switch } per row, in order (SetShownRows)
     for rowIndex, rowDefinition in ipairs(rowDefinitions) do
         local rowTopOffset = -PANEL_PADDING - HEADER_HEIGHT - (rowIndex - 1) * ROW_HEIGHT
         local labelText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -120,6 +121,7 @@ function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, d
                 rowDefinition.toggle.tooltip)
             switch:SetPoint("TOPRIGHT", -PANEL_PADDING + 4, rowTopOffset + 5)
             panel.switches[rowDefinition.key] = switch
+            table.insert(panel.rowParts, { key = rowDefinition.key, label = labelText, switch = switch })
         else
             local valueText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             valueText:SetPoint("TOPRIGHT", -PANEL_PADDING, rowTopOffset)
@@ -128,7 +130,31 @@ function Mentor.CreateInfoPanel(frameName, title, rowDefinitions, positionKey, d
             valueText:SetWordWrap(false)
             valueText:SetText("--")
             panel.values[rowDefinition.key] = valueText
+            table.insert(panel.rowParts, { key = rowDefinition.key, label = labelText, value = valueText })
         end
+    end
+
+    -- Shows only some rows (a compact window), or all again with nil.
+    -- shownKeys: { [row key] = true }. The window shrinks to fit.
+    function panel:SetShownRows(shownKeys)
+        local shownCount = 0
+        for _, rowPart in ipairs(self.rowParts) do
+            local isShown = shownKeys == nil or shownKeys[rowPart.key] == true
+            local valuePart = rowPart.value or rowPart.switch
+            rowPart.label:SetShown(isShown)
+            valuePart:SetShown(isShown)
+            if isShown then
+                local rowTopOffset = -PANEL_PADDING - HEADER_HEIGHT - shownCount * ROW_HEIGHT
+                rowPart.label:SetPoint("TOPLEFT", PANEL_PADDING, rowTopOffset)
+                if rowPart.value then
+                    valuePart:SetPoint("TOPRIGHT", -PANEL_PADDING, rowTopOffset)
+                else
+                    valuePart:SetPoint("TOPRIGHT", -PANEL_PADDING + 4, rowTopOffset + 5)
+                end
+                shownCount = shownCount + 1
+            end
+        end
+        self:SetHeight(PANEL_PADDING * 2 + HEADER_HEIGHT + shownCount * ROW_HEIGHT + footerHeight)
     end
     if footerButtonText then
         panel.footerButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")

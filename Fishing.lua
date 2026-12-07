@@ -21,6 +21,7 @@
 --   * no lure on the pole and one in your bags -> the key puts the best lure on
 --   * the window shows your fishing skill (with the lure bonus), the lure's
 --     time left and your catches per hour
+-- While fishing mode is off the window is smaller: only your skill and rank.
 --
 --   /mentor fish            start / stop fishing mode
 --   /mentor fish key <KEY>  choose the key, e.g. /mentor fish key F or BUTTON3
@@ -319,9 +320,16 @@ local panel = Mentor.CreateInfoPanel("MentorFishingFrame", "One-key fishing", RO
     "fishingPosition", { point = "CENTER", relativePoint = "CENTER", offsetX = 0, offsetY = -150 }, "Start fishing")
 fishing.panel = panel
 
+-- Rows shown while fishing mode is off: a smaller window.
+local COMPACT_ROW_KEYS = { skill = true, rank = true }
+
 local function UpdateDisplay()
     if not panel:IsShown() then
         return
+    end
+    if panel.SetShownRows and panel.isCompact ~= not isFishingModeOn then
+        panel.isCompact = not isFishingModeOn
+        panel:SetShownRows(panel.isCompact and COMPACT_ROW_KEYS or nil)
     end
     local values = panel.values
     if not isFishingModeOn then
