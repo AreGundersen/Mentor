@@ -223,7 +223,11 @@ end
 -- reagents and other bag items are never sold this way.
 local function IsWearableGear(itemLink)
     local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-    local equipLocation = select(9, getInfo(itemLink))
+    local equipLocation, _, _, classId, subclassId = select(9, getInfo(itemLink))
+    -- A fishing pole is a "weapon" too, but a tool: never sold.
+    if Mentor.SellAdvice and Mentor.SellAdvice.IsFishingPole(classId, subclassId) then
+        return false
+    end
     return equipLocation ~= nil and equipLocation ~= "" and equipLocation ~= "INVTYPE_NON_EQUIP_IGNORE"
         and equipLocation ~= "INVTYPE_BAG" and equipLocation ~= "INVTYPE_AMMO" and equipLocation ~= "INVTYPE_QUIVER"
 end

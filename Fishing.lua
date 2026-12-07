@@ -15,6 +15,13 @@
 -- turned up so the splash is easy to hear; your settings come back when
 -- fishing mode is turned off.
 --
+-- Also while fishing mode is on:
+--   * your fishing pole is equipped, and your weapons come back when you stop
+--     (and when a fight starts, so you never fight with the pole)
+--   * no lure on the pole and one in your bags -> the key puts the best lure on
+--   * the window shows your fishing skill (with the lure bonus), the lure's
+--     time left and your catches per hour
+--
 --   /mentor fish            start / stop fishing mode
 --   /mentor fish key <KEY>  choose the key, e.g. /mentor fish key F or BUTTON3
 --   /mentor fish reset      reset the catch counter
@@ -41,6 +48,24 @@ local sessionCatchCount = 0
 local lastCatchText = "--"
 local savedCVarValues = {}              -- original values, restored when fishing mode ends
 local isBindingUpdatePending = false    -- a binding change asked for during combat
+
+-- Lures, best first: { item id, skill bonus }. The key uses the best one you carry.
+local LURES = {
+    { 6533, 100 },   -- Aquadynamic Fish Attractor
+    { 7307, 75 },    -- Flesh Eating Worm
+    { 6532, 75 },    -- Bright Baubles
+    { 6811, 50 },    -- Aquadynamic Fish Lens
+    { 6530, 50 },    -- Nightcrawlers
+    { 6529, 25 },    -- Shiny Bauble
+}
+local MAIN_HAND_SLOT, OFF_HAND_SLOT = 16, 17
+local ITEM_CLASS_WEAPON, WEAPON_SUBCLASS_FISHING_POLE = 2, 20
+local SECONDS_PER_HOUR = 3600
+
+local fishingModeStartTime = nil        -- GetTime() when fishing mode was turned on
+local weaponsBeforeFishing = nil        -- { [slot] = itemLink } to put back when you stop
+local isLureKeyBound = false            -- the key currently puts a lure on
+local isPoleWantedAfterCombat = false   -- weapons were taken out for a fight while fishing
 
 local function IsActive()
     return MentorDB and MentorDB.isFishingEnabled and not Mentor.IsStandaloneAddonLoaded(STANDALONE_ADDON_NAME)
@@ -97,6 +122,132 @@ local function RestoreAllCVars()
 end
 
 --------------------------------------------------------------------------------
+-- Fishing pole and lures
+--------------------------------------------------------------------------------
+local function GetItemClassIds(itemLink)
+    local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not (getInfo and itemLink) then
+        return nil
+    end
+    local classId, subclassId = select(12, getInfo(itemLink))
+    return classId, subclassId
+end
+
+local function IsFishingPoleLink(itemLink)
+    local classId, subclassId = GetItemClassIds(itemLink)
+    return classId == ITEM_CLASS_WEAPON and subclassId == WEAPON_SUBCLASS_FISHING_POLE
+end
+
+local function IsPoleEquipped()
+    return IsFishingPoleLink(GetInventoryItemLink("player", MAIN_HAND_SLOT))
+end
+
+-- Calls handleBagItem(itemId, itemLink) for every item in your bags; stops
+-- when it returns true.
+local function ForEachBagItem(handleBagItem)
+    local container = C_Container
+    for bagIndex = 0, NUM_BAG_SLOTS or 4 do
+        local slotCount = container and container.GetContainerNumSlots and container.GetContainerNumSlots(bagIndex) or 0
+        for slotIndex = 1, slotCount do
+            local slotInfo = container.GetContainerItemInfo(bagIndex, slotIndex)
+            if slotInfo and slotInfo.hyperlink and handleBagItem(slotInfo.itemID, slotInfo.hyperlink) then
+                return
+            end
+        end
+    end
+end
+
+local function FindPoleInBags()
+    local poleLink
+    ForEachBagItem(function(_, itemLink)
+        if IsFishingPoleLink(itemLink) then
+            poleLink = itemLink
+            return true
+        end
+    end)
+    return poleLink
+end
+
+local function EquipItemLink(itemLink, slotId)
+    local equipItem = (C_Item and C_Item.EquipItemByName) or EquipItemByName
+    if equipItem and itemLink then
+        pcall(equipItem, itemLink, slotId)
+    end
+end
+
+-- Puts the pole in your hands and remembers your weapons.
+local function EquipPole()
+    if IsPoleEquipped() then
+        return true
+    end
+    local poleLink = FindPoleInBags()
+    if not poleLink then
+        return false
+    end
+    weaponsBeforeFishing = {
+        [MAIN_HAND_SLOT] = GetInventoryItemLink("player", MAIN_HAND_SLOT),
+        [OFF_HAND_SLOT] = GetInventoryItemLink("player", OFF_HAND_SLOT),
+    }
+    EquipItemLink(poleLink, MAIN_HAND_SLOT)
+    return true
+end
+
+-- Puts back the weapons you had before fishing (only if the pole is still in your hands).
+local function RestoreWeapons()
+    if not weaponsBeforeFishing then
+        return
+    end
+    if IsPoleEquipped() then
+        EquipItemLink(weaponsBeforeFishing[MAIN_HAND_SLOT], MAIN_HAND_SLOT)
+        EquipItemLink(weaponsBeforeFishing[OFF_HAND_SLOT], OFF_HAND_SLOT)
+    end
+    weaponsBeforeFishing = nil
+end
+
+-- Seconds left of the lure on the pole, or nil when there is none.
+local function GetLureSecondsLeft()
+    if not (GetWeaponEnchantInfo and IsPoleEquipped()) then
+        return nil
+    end
+    local hasMainHandEnchant, mainHandMilliseconds = GetWeaponEnchantInfo()
+    if hasMainHandEnchant and mainHandMilliseconds then
+        return mainHandMilliseconds / 1000
+    end
+    return nil
+end
+
+-- The best lure in your bags: item id, name, skill bonus (or nil).
+local function FindBestLure()
+    local carriedItemIds = {}
+    ForEachBagItem(function(itemId)
+        carriedItemIds[itemId] = true
+    end)
+    for _, lure in ipairs(LURES) do
+        local lureItemId, skillBonus = lure[1], lure[2]
+        if carriedItemIds[lureItemId] then
+            local lureName = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(lureItemId)
+            if lureName then
+                return lureItemId, lureName, skillBonus
+            end
+        end
+    end
+    return nil
+end
+
+-- Your fishing skill and its maximum, or nil without Fishing.
+local function GetFishingSkill()
+    if not (GetProfessions and GetProfessionInfo) then
+        return nil
+    end
+    local fishingIndex = select(4, GetProfessions())
+    if not fishingIndex then
+        return nil
+    end
+    local _, _, skillLevel, maximumSkill, _, _, _, skillModifier = GetProfessionInfo(fishingIndex)
+    return skillLevel, maximumSkill, skillModifier
+end
+
+--------------------------------------------------------------------------------
 -- The key: a secure "cast Fishing" button (casting is a protected action)
 --------------------------------------------------------------------------------
 local castFishingButton = CreateFrame("Button", "MentorFishingCastButton", UIParent, "SecureActionButtonTemplate")
@@ -104,6 +255,13 @@ castFishingButton:SetAttribute("type", "spell")
 castFishingButton:SetAttribute("spell", FISHING_SPELL_NAME)
 castFishingButton:RegisterForClicks("AnyUp", "AnyDown")
 castFishingButton:Hide()                 -- only "clicked" through the key binding
+
+-- A second secure button that puts a lure on the pole (a macro: use the
+-- lure, then click the main hand). Its macro text is set out of combat.
+local applyLureButton = CreateFrame("Button", "MentorFishingLureButton", UIParent, "SecureActionButtonTemplate")
+applyLureButton:SetAttribute("type", "macro")
+applyLureButton:RegisterForClicks("AnyUp", "AnyDown")
+applyLureButton:Hide()
 
 -- Owner of the override bindings, so only our own bindings are cleared.
 local bindingOwnerFrame = CreateFrame("Frame", "MentorFishingBindingOwner", UIParent)
@@ -118,11 +276,29 @@ local function ApplyKeyBinding()
     if not isFishingModeOn then
         return
     end
+    isLureKeyBound = false
     if isBobberOut then
         SetOverrideBinding(bindingOwnerFrame, true, GetFishingKey(), "INTERACTTARGET")
-    else
-        SetOverrideBindingClick(bindingOwnerFrame, true, GetFishingKey(), castFishingButton:GetName(), "LeftButton")
+        return
     end
+    -- No lure on the pole and one in your bags: this press puts it on.
+    local _, lureName = FindBestLure()
+    if lureName and IsPoleEquipped() and not GetLureSecondsLeft() then
+        applyLureButton:SetAttribute("macrotext", "/use " .. lureName .. "\n/use " .. MAIN_HAND_SLOT)
+        SetOverrideBindingClick(bindingOwnerFrame, true, GetFishingKey(), applyLureButton:GetName(), "LeftButton")
+        isLureKeyBound = true
+        return
+    end
+    SetOverrideBindingClick(bindingOwnerFrame, true, GetFishingKey(), castFishingButton:GetName(), "LeftButton")
+end
+
+-- The key should change when a lure runs out or was just put on.
+local function IsLureBindingOutdated()
+    if not isFishingModeOn or isBobberOut then
+        return false
+    end
+    local wantsLureKey = FindBestLure() ~= nil and IsPoleEquipped() and not GetLureSecondsLeft()
+    return wantsLureKey ~= isLureKeyBound
 end
 
 --------------------------------------------------------------------------------
@@ -131,6 +307,8 @@ end
 local ROW_DEFINITIONS = {
     { key = "status",    label = "Status" },
     { key = "fishKey",   label = "Key" },
+    { key = "skill",     label = "Skill" },
+    { key = "lure",      label = "Lure" },
     { key = "catches",   label = "Catches" },
     { key = "lastCatch", label = "Last catch" },
 }
@@ -147,11 +325,39 @@ local function UpdateDisplay()
         values.status:SetText(OFF_TEXT .. "Off|r")
     elseif isBobberOut then
         values.status:SetText(ON_TEXT .. "Bobber out - press to reel in|r")
+    elseif isLureKeyBound then
+        values.status:SetText(ON_TEXT .. "Press to put on a lure|r")
     else
         values.status:SetText(ON_TEXT .. "On - press to cast|r")
     end
     values.fishKey:SetText(GetFishingKey())
-    values.catches:SetText(tostring(sessionCatchCount))
+
+    -- Skill, with what the lure adds.
+    local skillLevel, maximumSkill, skillModifier = GetFishingSkill()
+    if skillLevel then
+        local bonusText = (skillModifier and skillModifier > 0) and string.format(" |cff40ff40+%d|r", skillModifier) or ""
+        values.skill:SetText(string.format("%d/%d%s", skillLevel, maximumSkill, bonusText))
+    else
+        values.skill:SetText(OFF_TEXT .. "Learn Fishing|r")
+    end
+
+    local lureSecondsLeft = GetLureSecondsLeft()
+    local _, bestLureName = FindBestLure()
+    if lureSecondsLeft then
+        values.lure:SetText(string.format("%d min left", math.ceil(lureSecondsLeft / 60)))
+    elseif bestLureName then
+        values.lure:SetText("|cffffd100None - key puts on " .. bestLureName .. "|r")
+    else
+        values.lure:SetText(OFF_TEXT .. "None in your bags|r")
+    end
+
+    -- Catches, and per hour once you have fished a few minutes.
+    local catchesText = tostring(sessionCatchCount)
+    local fishedSeconds = fishingModeStartTime and (GetTime() - fishingModeStartTime) or 0
+    if fishedSeconds >= 300 and sessionCatchCount > 0 then
+        catchesText = catchesText .. string.format(" |cffa6a6a6(%d an hour)|r", math.floor(sessionCatchCount / fishedSeconds * SECONDS_PER_HOUR + 0.5))
+    end
+    values.catches:SetText(catchesText)
     values.lastCatch:SetText(lastCatchText)
     panel.footerButton:SetText(isFishingModeOn and "Stop fishing" or "Start fishing")
 end
@@ -168,6 +374,10 @@ function fishing.SetFishingMode(shouldBeOn)
     isFishingModeOn = shouldBeOn and true or false
     isBobberOut = false
     if isFishingModeOn then
+        fishingModeStartTime = GetTime()
+        if not EquipPole() then
+            Mentor.Print("No fishing pole in your bags - get one from a fishing trainer or supplier.")
+        end
         OverrideCVar("SoftTargetInteract", SOFT_INTERACT_ALWAYS)
         OverrideCVar("autoLootDefault", "1")
         OverrideCVar("Sound_EnableSFX", "1")
@@ -176,7 +386,9 @@ function fishing.SetFishingMode(shouldBeOn)
         Mentor.Print("Fishing mode on. Press " .. GetFishingKey() .. " to cast, and again to reel in.")
     else
         RestoreAllCVars()
-        Mentor.Print("Fishing mode off. Your sound and loot settings are back.")
+        RestoreWeapons()
+        fishingModeStartTime = nil
+        Mentor.Print("Fishing mode off. Your weapons, sound and loot settings are back.")
     end
     ApplyKeyBinding()
     UpdateDisplay()
@@ -278,20 +490,31 @@ eventFrame:SetScript("OnEvent", function(_, eventName, ...)
         end
     elseif eventName == "PLAYER_REGEN_DISABLED" then
         -- Combat: give the key back so it works normally while fighting
-        -- (this fires just before the lockdown, so clearing is still allowed).
+        -- (this fires just before the lockdown, so clearing is still allowed),
+        -- and take your weapons back out (weapons can be swapped in combat).
         if isFishingModeOn then
             ClearOverrideBindings(bindingOwnerFrame)
             isBindingUpdatePending = true
+            if weaponsBeforeFishing then
+                RestoreWeapons()
+                isPoleWantedAfterCombat = true
+            end
         end
     elseif eventName == "PLAYER_REGEN_ENABLED" then
         if isBindingUpdatePending then
             isBobberOut = false
+            -- Back to fishing after the fight: the pole goes back in your hands.
+            if isFishingModeOn and isPoleWantedAfterCombat then
+                isPoleWantedAfterCombat = false
+                EquipPole()
+            end
             ApplyKeyBinding()
             UpdateDisplay()
         end
     elseif eventName == "PLAYER_LOGOUT" then
         if isFishingModeOn then
             RestoreAllCVars()             -- never leave the boosted sound / auto loot behind
+            RestoreWeapons()
         end
     end
 end)
@@ -303,6 +526,11 @@ eventFrame:SetScript("OnUpdate", function(_, elapsedSeconds)
         secondsSinceRefresh = 0
         if not InCombatLockdown() then
             fishing.UpdateVisibility()
+            -- A lure ran out or was put on: the key changes between "lure" and "cast".
+            if IsLureBindingOutdated() then
+                ApplyKeyBinding()
+            end
+            UpdateDisplay()
         end
     end
 end)

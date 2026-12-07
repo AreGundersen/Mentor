@@ -311,7 +311,7 @@ local PROFESSION_TOOL_IDS = {
     [2901] = true,   -- Mining Pick
     [7005] = true,   -- Skinning Knife
     [5956] = true,   -- Blacksmith Hammer
-    [6256] = true,   -- Fishing Pole
+    [6256] = true,   -- Fishing Pole (every other pole is caught by IsFishingPole)
     [6365] = true,   -- Strong Fishing Pole
     [6219] = true,   -- Arclight Spanner (Engineering)
     [6218] = true,   -- Runed Copper Rod (Enchanting)
@@ -321,6 +321,14 @@ local PROFESSION_TOOL_IDS = {
     [16207] = true,  -- Runed Arcanite Rod
     [9149] = true,   -- Philosopher's Stone (Alchemy)
 }
+
+-- Fishing poles are weapons (class 2, subclass 20) with no stats, so the
+-- gear advice would say "Just vendor it". Every pole counts as a tool.
+local ITEM_CLASS_WEAPON = 2
+local WEAPON_SUBCLASS_FISHING_POLE = 20
+function sellAdvice.IsFishingPole(classId, subclassId)
+    return classId == ITEM_CLASS_WEAPON and subclassId == WEAPON_SUBCLASS_FISHING_POLE
+end
 
 -- Quest items ("Quest Item", "This Item Begins a Quest", item class Quest)
 -- are kept: you need them for a quest, or they start one.
@@ -370,7 +378,7 @@ function sellAdvice.Evaluate(itemLink, isBound)
     local keepReason, softKeepReason
     local professionName = GetProfessionThatUsesReagent(classId, subclassId)
     local itemId = tonumber(itemLink:match("item:(%d+)"))
-    if itemId and PROFESSION_TOOL_IDS[itemId] then
+    if (itemId and PROFESSION_TOOL_IDS[itemId]) or sellAdvice.IsFishingPole(classId, subclassId) then
         keepReason = "profession tool"
     elseif professionName then
         keepReason = "for " .. professionName
