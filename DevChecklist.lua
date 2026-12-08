@@ -22,6 +22,8 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since 1.21.0
+    { "ammoRefill", "Hunters: Fill quiver",
+        "On a hunter with a quiver, open a vendor that sells arrows (bullets for a gun): a \"Fill quiver: N <ammo>\" button above the vendor window. N = what fits in the quiver. Click: it buys that, the quiver is full, the button says full. A vendor without your ammo: no button. Settings > Gold > Fill quiver off: no button." },
     { "fishingLandedPercent", "Fishing: Here shows % landed",
         "In Felwood (or another 300 zone) with skill + lure under 300: Here says \"39% landed (300)\" in yellow (your skill + lure - 205 + 5). At 300 or more: OK (needs 300). In a zone above your reach: Needs <skill> in red." },
 }

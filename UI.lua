@@ -89,6 +89,7 @@ local DEFAULT_SETTINGS = {
     isSellAdviceEnabled = false,   -- sell / disenchant advice, needs Auctionator
     isLevelPaceEnabled = false,    -- Level pace window (LevelPace.lua)
     isAutoVendorEnabled = false,   -- sell junk and repair at vendors (AutoVendor.lua)
+    isAmmoRefillEnabled = true,    -- hunters: "Fill quiver" button at ammo vendors (AmmoRefill.lua)
     isAutoSellEnabled = true,      -- Auto vendor: sell grey items
     isAutoRepairEnabled = true,    -- Auto vendor: repair your gear
     isSellVendorItemsEnabled = true, -- Auto vendor: offer to sell "Just vendor it" gear
@@ -983,6 +984,9 @@ function Mentor.OnSettingChanged(settingName)
     if Mentor.LevelPace then
         Mentor.LevelPace.UpdateVisibility()
     end
+    if Mentor.AmmoRefill then
+        Mentor.AmmoRefill.Refresh()
+    end
     if Mentor.AutoVendor then
         Mentor.AutoVendor.UpdateVisibility()
     end
@@ -1045,6 +1049,7 @@ local SETTINGS_SECTIONS = {
         { "isAutoSellEnabled",        "Sell junk",     "Sell grey items", dependsOn = "isAutoVendorEnabled" },
         { "isAutoRepairEnabled",      "Repair",        "Repair all your gear when the vendor can", dependsOn = "isAutoVendorEnabled" },
         { "isSellVendorItemsEnabled", "Sell \"vendor it\" gear", "Gear Sell advice marks \"Just vendor it\" - lists it and asks first", dependsOn = "isAutoVendorEnabled" },
+        { "isAmmoRefillEnabled",      "Fill quiver",   "Hunters: a button at ammo vendors that fills your quiver / ammo pouch" },
         { "areAuctionUpgradesEnabled", "Auction upgrades", "Upgrades among your auction house search results" },
     } },
     { column = 2, title = "Extra tools", rows = {

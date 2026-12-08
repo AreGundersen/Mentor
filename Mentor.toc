@@ -29,6 +29,7 @@ SellAdvice.lua
 InfoPanel.lua
 LevelPace.lua
 AutoVendor.lua
+AmmoRefill.lua
 Fishing.lua
 LifeLog.lua
 LifeLogGraph.lua
