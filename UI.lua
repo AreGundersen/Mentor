@@ -19,6 +19,7 @@
 --   /mentor quest on|off      best quest reward pick
 --   /mentor minimap on|off    minimap button
 --   /mentor settings          open the settings menu (also: right-click the minimap button)
+--   /mentor weights           your own stat weights for the spec (StatWeights.lua)
 --   /mentor rotation on|off   rotation bar
 --   /mentor sell on|off       sell / disenchant advice (needs Auctionator)
 --   /mentor details on|off    explanations and extra values in tooltips
@@ -880,6 +881,8 @@ local function LayoutLowerSection(advice, visibleUpgradeRows)
     lowerFrame:SetPoint("TOPLEFT", mainFrame, "TOPLEFT", 0, lowerTop)
 
     local cursorY = -SECTION_GAP
+    -- Your own weights change the scores (the stat order here is the guide's).
+    widgets.statLabel:SetText(FormatSectionLabel(advice.specData.hasCustomWeights and "Best stats on gear (your weights)" or "Best stats on gear"))
     widgets.statLabel:ClearAllPoints()
     widgets.statLabel:SetPoint("TOPLEFT", PADDING, cursorY)
     cursorY = cursorY - 16
@@ -1197,6 +1200,14 @@ local function BuildSettingsPanel()
     bugButton:SetScript("OnClick", function()
         settingsPanel:Hide()
         Mentor.BugReport.Open()
+    end)
+    -- Your own stat weights for the spec (StatWeights.lua).
+    local weightsButton = CreateFrame("Button", nil, settingsPanel, "UIPanelButtonTemplate")
+    weightsButton:SetSize(110, 22)
+    weightsButton:SetPoint("RIGHT", bugButton, "LEFT", -8, 0)
+    weightsButton:SetText("Stat weights")
+    weightsButton:SetScript("OnClick", function()
+        Mentor.StatWeights.OpenEditor()
     end)
     settingsPanel:Hide()
 end
@@ -1779,6 +1790,8 @@ SlashCmdList["MENTOR"] = function(input)
         Mentor.Enchants.PrintDiagnosis()
     elseif command == "trainer" then
         Mentor.Training.PrintDebug()
+    elseif command == "weights" or command == "statweights" then
+        Mentor.StatWeights.OpenEditor()
     elseif command == "check" or command == "checklist" then
         Mentor.DevChecklist.Toggle()
     elseif command == "version" then
@@ -1849,6 +1862,6 @@ SlashCmdList["MENTOR"] = function(input)
         Mentor.ManaWarning.ResetPosition()
         Mentor.Reminders.ResetPosition()
     else
-        Mentor.Print("Commands: /mentor | settings | build | guide | spells | racials | macros | bug | alerts / highlight / arrows / tooltip / quest / minimap / sell / details / pace / vendor / fishing / lifelog on|off | pace reset | fish | log | mana | journey | weapons | words | upgrades | procs test | tour | support | keep <item> | debug | lock | unlock | center")
+        Mentor.Print("Commands: /mentor | settings | build | guide | spells | racials | macros | bug | alerts / highlight / arrows / tooltip / quest / minimap / sell / details / pace / vendor / fishing / lifelog on|off | pace reset | fish | log | mana | journey | weapons | words | upgrades | weights | procs test | tour | support | keep <item> | debug | lock | unlock | center")
     end
 end

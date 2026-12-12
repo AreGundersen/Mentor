@@ -81,6 +81,7 @@ Everything can be turned on or off in the Settings window (`/mentor settings`), 
 - `/mentor rep` - your factions and what they give you
 - `/mentor words` - what the words in group chat mean
 - `/mentor upgrades` - where to get upgrades: dungeons, quests and vendors
+- `/mentor weights` - your own stat weights for the spec (also Settings > Stat weights)
 - `/mentor trainer` - what Mentor read at your class trainer (ranks and prices)
 - `/mentor enchant` - what the best-enchant tooltip sees (for enchanters)
 - `/mentor version` - which Mentor version you have

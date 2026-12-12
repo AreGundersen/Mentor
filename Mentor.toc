@@ -14,6 +14,7 @@ NativeFrame.lua
 Data.lua
 SpellIcons.lua
 Talents.lua
+StatWeights.lua
 Gear.lua
 TalentOverlay.lua
 BagOverlay.lua

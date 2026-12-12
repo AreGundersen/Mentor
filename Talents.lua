@@ -704,7 +704,10 @@ function Mentor.GetTalentAdvice()
 
     local advice = {
         classFileName = classFileName, classData = classData,
-        specNumber = specNumber, specData = classData.specs[specNumber], detectedBy = detectedBy,
+        -- Your own stat weights (Settings > Stat weights) replace the defaults.
+        specNumber = specNumber, detectedBy = detectedBy,
+        specData = Mentor.StatWeights and Mentor.StatWeights.ApplyOverrides(classFileName, specNumber, classData.specs[specNumber])
+            or classData.specs[specNumber],
         trees = trees, treeSource = treeSource, steps = steps, mainTree = mainTree,
         unspentPoints = unspentPoints, level = UnitLevel("player") or 1,
     }

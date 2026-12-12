@@ -5,6 +5,7 @@ number is only given when Are decides the release is finished (see
 `RELEASING.md`).
 
 ## Unreleased
+- **Your own stat weights:** Settings > Stat weights (or `/mentor weights`) lists every stat with the guide's weight for your spec; type your own and all gear scores use them (upgrades, loot rolls, quest rewards, vendor and auction upgrades, best enchant). Saved per character and spec; "Reset to default" brings the guide's weights back.
 - **Hunters - Fill quiver:** at a vendor that sells your ammo, a button above the vendor window buys exactly what fits in your quiver or ammo pouch (the ammo you use, or the best one for your bow / gun that the vendor sells). Without a quiver it buys enough to carry 1,000. Switch it off in Settings > Gold > Fill quiver.
 - Fix: One-key fishing's Here row said "Needs 300" in zones like Felwood even though you catch fish there from 205. It now shows how many of your bites you land ("39% landed (300)"), and "Needs 205" only when nothing can bite.
 

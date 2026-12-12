@@ -22,6 +22,8 @@ Mentor.DevChecklist = devChecklist
 -- { key, "what to check", "how to test it" }
 local CHECKLIST_ITEMS = {
     -- New since 1.21.0
+    { "statWeights", "Your own stat weights",
+        "Settings > Stat weights (or /mentor weights): a window with every stat, the default in grey and a box with the weight. Set e.g. Stamina to 3 and press Enter: the stat turns gold, the title says your weights, the main window says Best stats on gear (your weights), and upgrade arrows / tooltips change. Reset to default brings it back. Switch spec: its own weights. /reload: your weights are kept." },
     { "ammoRefill", "Hunters: Fill quiver",
         "On a hunter with a quiver, open a vendor that sells arrows (bullets for a gun): a \"Fill quiver: N <ammo>\" button above the vendor window. N = what fits in the quiver. Click: it buys that, the quiver is full, the button says full. A vendor without your ammo: no button. Settings > Gold > Fill quiver off: no button." },
     { "fishingLandedPercent", "Fishing: Here shows % landed",
