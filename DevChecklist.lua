@@ -23,7 +23,7 @@ Mentor.DevChecklist = devChecklist
 local CHECKLIST_ITEMS = {
     -- New since 1.21.0
     { "fishingQuiet", "Fishing: only splash",
-        "Start fishing: music, wind / ambience and NPC talk go quiet, the splash and other effects are still there. The fishing window has an Only splash switch: off brings the sounds back at once, on mutes them again. Stop fishing: all your sound settings are as before." },
+        "Start fishing: music, wind / ambience, NPC talk and weather (rain / snow and its hiss) go quiet, the splash and other effects are still there. The fishing window has an Only splash switch: off brings the sounds back at once, on mutes them again. Stop fishing: all your sound settings are as before." },
     { "statWeights", "Your own stat weights",
         "Settings > Stat weights (or /mentor weights): a window with every stat, the default in grey and a box with the weight. Set e.g. Stamina to 3 and press Enter: the stat turns gold, the title says your weights, the main window says Best stats on gear (your weights), and upgrade arrows / tooltips change. Reset to default brings it back. Switch spec: its own weights. /reload: your weights are kept." },
     { "ammoRefill", "Hunters: Fill quiver",

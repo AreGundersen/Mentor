@@ -162,10 +162,13 @@ local function RestoreCVar(cvarName)
     end
 end
 
--- Quiet world (on by default): music, ambience (wind, birds) and NPC talk off
--- while fishing, so the splash is the only thing you hear. Switch in the
--- window or /mentor fish quiet.
-local QUIET_WORLD_CVARS = { "Sound_EnableMusic", "Sound_EnableAmbience", "Sound_EnableDialog" }
+-- Quiet world (on by default): music, ambience (wind, birds), NPC talk, pet
+-- and emote sounds and the weather (rain, snow and their hiss) off while
+-- fishing, so the splash is what you hear. Water you stand next to (rivers,
+-- waterfalls, the sea) is a sound effect like the splash, so it stays.
+-- Switch in the window or /mentor fish quiet.
+local QUIET_WORLD_CVARS = { "Sound_EnableMusic", "Sound_EnableAmbience", "Sound_EnableDialog",
+    "Sound_EnablePetSounds", "Sound_EnableEmoteSounds", "weatherDensity" }
 local function IsQuietWorldOn()
     return not (MentorDB and MentorDB.isFishingQuietWorld == false)
 end
