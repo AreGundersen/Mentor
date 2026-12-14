@@ -32,6 +32,7 @@
 --   /mentor fish            start / stop fishing mode
 --   /mentor fish key <KEY>  choose the key, e.g. /mentor fish key F or BUTTON3
 --   /mentor fish lure [on|off]  whether the key puts a lure on (also in Settings)
+--   /mentor fish quiet [on|off] mute music, ambience and NPC talk while fishing
 --   /mentor fish reset      reset the catch counter
 --------------------------------------------------------------------------------
 
@@ -152,6 +153,30 @@ local function OverrideCVar(cvarName, newValue)
         savedCVarValues[cvarName] = originalValue
     end
     WriteCVar(cvarName, tostring(newValue))
+end
+
+local function RestoreCVar(cvarName)
+    if savedCVarValues[cvarName] ~= nil then
+        WriteCVar(cvarName, savedCVarValues[cvarName])
+        savedCVarValues[cvarName] = nil
+    end
+end
+
+-- Quiet world (on by default): music, ambience (wind, birds) and NPC talk off
+-- while fishing, so the splash is the only thing you hear. Switch in the
+-- window or /mentor fish quiet.
+local QUIET_WORLD_CVARS = { "Sound_EnableMusic", "Sound_EnableAmbience", "Sound_EnableDialog" }
+local function IsQuietWorldOn()
+    return not (MentorDB and MentorDB.isFishingQuietWorld == false)
+end
+local function ApplyQuietWorld()
+    for _, cvarName in ipairs(QUIET_WORLD_CVARS) do
+        if isFishingModeOn and IsQuietWorldOn() then
+            OverrideCVar(cvarName, "0")
+        else
+            RestoreCVar(cvarName)
+        end
+    end
 end
 
 local function RestoreAllCVars()
@@ -367,6 +392,13 @@ local ROW_DEFINITIONS = {
             end
         end,
         tooltip = "On: with no lure on the pole, the key puts your best lure on first. Off: the key only casts and reels in." } },
+    { key = "quietWorld", label = "Only splash", toggle = {
+        isOn = IsQuietWorldOn,
+        setOn = function(newValue)
+            MentorDB.isFishingQuietWorld = newValue and true or false
+            ApplyQuietWorld()
+        end,
+        tooltip = "On: music, wind / ambience and NPC talk are muted while fishing, so you hear the splash. They come back when you stop." } },
     { key = "zoneSkill", label = "Here" },
     { key = "fishIn",    label = "Fish in" },
     { key = "catches",   label = "Catches" },
@@ -518,6 +550,7 @@ function fishing.SetFishingMode(shouldBeOn)
         OverrideCVar("Sound_EnableSFX", "1")
         OverrideCVar("Sound_SFXVolume", FISHING_SFX_VOLUME)
         OverrideCVar("Sound_MasterVolume", FISHING_MASTER_VOLUME)
+        ApplyQuietWorld()
         Mentor.Print("Fishing mode on. Press " .. GetFishingKey() .. " to cast, and again to reel in.")
     else
         RestoreAllCVars()
@@ -570,6 +603,12 @@ function fishing.HandleCommand(argument)
         ApplyKeyBinding()
         UpdateDisplay()
         Mentor.Print("Fishing key: " .. MentorDB.fishingKey)
+    elseif subCommand == "quiet" then
+        -- /mentor fish quiet [on|off]: without on/off it switches.
+        MentorDB.isFishingQuietWorld = value:lower() == "on" or (value == "" and not IsQuietWorldOn())
+        ApplyQuietWorld()
+        UpdateDisplay()
+        Mentor.Print(IsQuietWorldOn() and "While fishing: music, ambience and NPC talk muted." or "While fishing: all sounds on.")
     elseif subCommand == "lure" then
         -- /mentor fish lure [on|off]: without on/off it switches.
         local wantsLure = value:lower() == "on" or (value == "" and not IsAutoLureOn())
@@ -587,7 +626,7 @@ function fishing.HandleCommand(argument)
         UpdateDisplay()
         Mentor.Print("Catch counter reset.")
     else
-        Mentor.Print("Usage: /mentor fish | fish key <KEY> | fish lure [on|off] | fish reset")
+        Mentor.Print("Usage: /mentor fish | fish key <KEY> | fish lure [on|off] | fish quiet [on|off] | fish reset")
     end
 end
 
